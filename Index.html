@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BioForce Tracker v4.6 DE — Finnlo Bio Force HAM-3842</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            surface: {
+              950: '#070a10',
+              900: '#0f172a',
+              850: '#162033',
+              800: '#1e293b',
+              700: '#334155',
+            },
+            christian: { 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb' },
+            kristin: { 400: '#f472b6', 500: '#ec4899', 600: '#db2777' },
+            tnt: { 400: '#fb923c', 500: '#f97316' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-border: rgba(59, 130, 246, 0.48);
+      --accent-text: #60a5fa;
+    }
+    body.profile-kristin {
+      --accent: #ec4899;
+      --accent-hover: #db2777;
+      --accent-soft: rgba(236, 72, 153, 0.16);
+      --accent-border: rgba(236, 72, 153, 0.48);
+      --accent-text: #f472b6;
+    }
+    .accent-bg { background-color: var(--accent); }
+    .accent-bg-hover:hover { background-color: var(--accent-hover); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-border { border-color: var(--accent-border); }
+    .accent-text { color: var(--accent-text); }
+
+    /* Sticky Header & zuverlässige iOS-Navigation */
+    header#app-header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background-color: #0f172a;
+      pointer-events: auto;
+    }
+    nav#main-tabs-nav {
+      display: flex;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      pointer-events: auto;
+    }
+    nav#main-tabs-nav::-webkit-scrollbar { display: none; }
+    header#app-header button {
+      pointer-events: auto;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    /* Strikte Modal- & Lightbox-Isolierung im geschlossenen Zustand */
+    .app-modal {
+      display: none !important;
+      pointer-events: none !important;
+    }
+    .app-modal.is-open {
+      display: flex !important;
+      pointer-events: auto !important;
+    }
+
+    /* Scrollbars & Inputs */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    button, input, select, textarea { touch-action: manipulation; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+    .tab-panel { animation: fadeUp 0.16s ease-out; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-surface-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY HEADER (v4.6 DE) ==================== -->
+  <header id="app-header" class="border-b border-surface-700/80 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand + v4.6 DE Badge -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl accent-bg flex items-center justify-center shadow-md font-extrabold text-white text-[11px] tracking-tight transition-colors">
+          v4.6
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">BioForce Tracker</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              v4.6 DE
+            </span>
+            <span class="hidden md:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-tnt-500/15 text-tnt-400 border border-tnt-500/30">
+              HAM-3842
+            </span>
+          </div>
+          <p class="text-[10px] text-slate-400 hidden sm:block">Finnlo Bio Force TNT • Update-Schutz &amp; IndexedDB aktiv</p>
+        </div>
+      </div>
+
+      <!-- Profil-Umschalter Christian / Kristin -->
+      <div class="flex items-center bg-surface-950 p-1 rounded-xl border border-surface-700">
+        <button id="profile-btn-christian" type="button" onclick="switchProfile('christian')" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+          <span class="w-2.5 h-2.5 rounded-full bg-christian-500"></span>
+          <span>Christian</span>
+        </button>
+        <button id="profile-btn-kristin" type="button" onclick="switchProfile('kristin')" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+          <span class="w-2.5 h-2.5 rounded-full bg-kristin-500"></span>
+          <span>Kristin</span>
+        </button>
+      </div>
+
+      <!-- Pausen-Timer + Teilen / Sync -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="flex items-center gap-1 bg-surface-800 border border-surface-700 rounded-xl px-2 py-1">
+          <span id="timer-display" class="font-mono text-xs sm:text-sm font-extrabold text-white tabular-nums px-1">01:00</span>
+          <button id="timer-toggle-btn" type="button" onclick="toggleRestTimer()" class="px-2 py-1 rounded-lg text-[11px] font-bold accent-bg accent-bg-hover text-white">Start</button>
+          <button type="button" onclick="resetRestTimer()" class="px-1.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-900 hover:bg-surface-700 text-slate-300" title="Reset">↺</button>
+          <div class="hidden sm:flex items-center gap-0.5 pl-1 border-l border-surface-700">
+            <button type="button" onclick="startPresetTimer(45)" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-300 hover:bg-surface-700">45</button>
+            <button type="button" onclick="startPresetTimer(60)" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-300 hover:bg-surface-700">60</button>
+            <button type="button" onclick="startPresetTimer(90)" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-300 hover:bg-surface-700">90</button>
+            <button type="button" onclick="startPresetTimer(120)" class="px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-300 hover:bg-surface-700">120</button>
+          </div>
+        </div>
+        <button type="button" onclick="openShareSyncModal()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-surface-800 hover:bg-surface-700 border border-surface-700 text-slate-100 flex items-center gap-1">
+          <span>🔗</span><span class="hidden sm:inline">Teilen / Sync</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Horizontal scrollbare Tab-Navigation (10 Tabs) -->
+    <nav id="main-tabs-nav" class="max-w-7xl mx-auto px-2 sm:px-5 gap-0.5 border-t border-surface-800" aria-label="Hauptnavigation">
+      <button type="button" data-tab="workout" onclick="switchTab('workout')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>🏋️</span><span>Training</span>
+      </button>
+      <button type="button" data-tab="ai" onclick="switchTab('ai')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>✨</span><span>KI-Plan</span>
+      </button>
+      <button type="button" data-tab="plan" onclick="switchTab('plan')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>📋</span><span>8-Wochen-Plan</span>
+      </button>
+      <button type="button" data-tab="abs" onclick="switchTab('abs')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>🔥</span><span>Bauch</span>
+      </button>
+      <button type="button" data-tab="pushups" onclick="switchTab('pushups')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>💪</span><span>Liegestütze</span>
+      </button>
+      <button type="button" data-tab="kettlebell" onclick="switchTab('kettlebell')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>🏋️‍♂️</span><span>Kettlebell</span>
+      </button>
+      <button type="button" data-tab="exercises" onclick="switchTab('exercises')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>⚙️</span><span>Übungen</span>
+      </button>
+      <button type="button" data-tab="progress" onclick="switchTab('progress')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>📈</span><span>Fortschritt</span>
+      </button>
+      <button type="button" data-tab="history" onclick="switchTab('history')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>📅</span><span>Verlauf</span>
+      </button>
+      <button type="button" data-tab="data" onclick="switchTab('data')" class="tab-btn flex items-center gap-1.5 px-3 py-2.5 text-xs font-bold border-b-2 transition shrink-0">
+        <span>⚖️</span><span>Rechner</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Toast Benachrichtigungen -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[3000] flex flex-col gap-2 max-w-xs pointer-events-none"></div>
+
+  <!-- Globaler Foto-Upload Input -->
+  <input id="global-photo-input" type="file" accept="image/*" class="hidden" onchange="handleExercisePhotoSelected(event)" />
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-5 pb-20">
+
+    <!-- ==================== TAB 1: TRAINING (LIVE-TRAINING) ==================== -->
+    <section id="tab-workout" class="tab-content tab-panel space-y-4">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 shadow-xl space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">Live-Training — <span class="profile-inline-name accent-text">Christian</span></h2>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Auto-Save aktiv • <span id="workout-summary-inline" class="text-slate-200 font-semibold">0 Übungen • 0 Sätze</span></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="finishAndSaveWorkout()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg cursor-pointer transition">
+              ✓ Training speichern
+            </button>
+            <button type="button" onclick="discardCurrentWorkout()" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-surface-800 hover:bg-rose-950/70 border border-surface-700 text-slate-300 hover:text-rose-300 cursor-pointer transition">
+              Verwerfen
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-surface-800">
+          <div>
+            <label for="session-date" class="block text-[11px] font-semibold text-slate-400 mb-1">Datum</label>
+            <input id="session-date" type="date" onchange="updateSessionMeta()" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white" />
+          </div>
+          <div>
+            <label for="session-title" class="block text-[11px] font-semibold text-slate-400 mb-1">Einheit / Name</label>
+            <input id="session-title" type="text" placeholder="z. B. Woche 1 – Training #1" oninput="updateSessionMeta()" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500" />
+          </div>
+          <div>
+            <label for="session-notes" class="block text-[11px] font-semibold text-slate-400 mb-1">Notiz (optional)</label>
+            <input id="session-notes" type="text" placeholder="z. B. Schiebe-Verschluss rot eingerastet" oninput="updateSessionMeta()" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-surface-800">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-semibold text-slate-400 mr-1">Pause:</span>
+            <button type="button" onclick="startPresetTimer(45)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-800 hover:bg-surface-700 border border-surface-700 text-slate-200 cursor-pointer">45s</button>
+            <button type="button" onclick="startPresetTimer(60)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-800 hover:bg-surface-700 border border-surface-700 text-slate-200 cursor-pointer">60s</button>
+            <button type="button" onclick="startPresetTimer(90)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-800 hover:bg-surface-700 border border-surface-700 text-slate-200 cursor-pointer">90s</button>
+            <button type="button" onclick="startPresetTimer(120)" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-800 hover:bg-surface-700 border border-surface-700 text-slate-200 cursor-pointer">120s</button>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+            <input id="auto-timer-checkbox" type="checkbox" checked class="rounded bg-surface-800 border-surface-600" />
+            <span>Timer beim Abhaken starten</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Aktive Übungskarten -->
+      <div id="active-exercises-container" class="space-y-4"></div>
+
+      <!-- Unterhalb der letzten Übung: Weitere Übung hinzufügen (Kategorie-Chips, Dropdown & Live-Suche) -->
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 space-y-3 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5"><span>➕</span><span>Weitere Übung hinzufügen</span></h3>
+          <span class="text-[10px] font-semibold text-slate-400">Kategorie-Auswahl &amp; Live-Suche</span>
+        </div>
+
+        <!-- Anklickbare Kategorie-Chips -->
+        <div id="workout-bottom-cat-chips" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- Kategorie-Dropdown + Übungs-Dropdown + Button -->
+        <div class="flex flex-col sm:flex-row gap-2">
+          <select id="workout-bottom-cat-select" onchange="onBottomCategoryChange(this.value)" class="sm:w-52 bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
+            <option value="ALL">Alle Kategorien</option>
+            <option value="Arme">Arme (81–105)</option>
+            <option value="Beine">Beine (1–31)</option>
+            <option value="Brust & Rücken">Brust &amp; Rücken (32–59)</option>
+            <option value="Schultern">Schultern (60–80)</option>
+            <option value="Bauch & unterer Rücken">Bauch &amp; Rücken (106–110)</option>
+            <option value="CUSTOM">Eigene Übungen</option>
+          </select>
+          <select id="workout-bottom-ex-select" class="flex-1 bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-white"></select>
+          <button type="button" onclick="addBottomSelectedExercise()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold accent-bg accent-bg-hover text-white cursor-pointer shrink-0">
+            + Hinzufügen
+          </button>
+        </div>
+
+        <!-- Live-Suchfeld -->
+        <div class="relative">
+          <input id="workout-bottom-search-input" type="text" placeholder="Oder Übung suchen (z. B. Bankdrücken, Bizeps, Kniebeugen)..." oninput="renderBottomSearchResults()" class="w-full bg-surface-850 border border-surface-700 rounded-xl pl-3.5 pr-9 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-slate-500" />
+          <button type="button" onclick="clearBottomSearch()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="Leeren">✕</button>
+        </div>
+        <div id="workout-bottom-search-results" class="space-y-1.5 max-h-60 overflow-y-auto hidden"></div>
+      </div>
+
+      <!-- Zweiter Speichern-Button UNTEN -->
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p id="workout-summary-bottom" class="text-xs sm:text-sm text-slate-300 font-medium">Bereit zum Speichern — 0 Sätze erfasst.</p>
+        <button type="button" onclick="finishAndSaveWorkout()" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg cursor-pointer transition">
+          ✓ Training speichern
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KI-PLAN ==================== -->
+    <section id="tab-ai" class="tab-content tab-panel hidden space-y-4">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-violet-500/20 text-violet-300 border border-violet-500/40">KI-Plan</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-white">KI-Trainingsgenerator — <span class="profile-inline-name accent-text">Christian</span></h2>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Gruppiert Übungen intelligent in <strong class="text-slate-200">Setup-Blöcke</strong> (minimaler Geräte-Umbau) und sorgt mit Zufalls-Shuffle &amp; Historien-Check für echte Abwechslung.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-surface-800">
+          <div>
+            <label for="ai-focus-select" class="block text-xs font-bold text-slate-300 mb-1.5">Trainingsfokus / Muskelgruppe</label>
+            <select id="ai-focus-select" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white">
+              <option value="Ganzkörper">Ganzkörper</option>
+              <option value="Beine & Gesäß">Beine &amp; Gesäß</option>
+              <option value="Brust & Rücken">Brust &amp; Rücken</option>
+              <option value="Schultern">Schultern</option>
+              <option value="Arme">Arme (Bizeps &amp; Trizeps)</option>
+              <option value="Bauch & unterer Rücken">Bauch &amp; unterer Rücken</option>
+            </select>
+          </div>
+          <div>
+            <span class="block text-xs font-bold text-slate-300 mb-1.5">Verfügbare Zeit</span>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" data-min="15" onclick="selectAiDuration(15)" class="ai-dur-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-surface-850 border-surface-700 text-slate-300">15 Min.</button>
+              <button type="button" data-min="30" onclick="selectAiDuration(30)" class="ai-dur-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-violet-600 border-violet-500 text-white">30 Min.</button>
+              <button type="button" data-min="45" onclick="selectAiDuration(45)" class="ai-dur-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-surface-850 border-surface-700 text-slate-300">45 Min.</button>
+              <button type="button" data-min="60" onclick="selectAiDuration(60)" class="ai-dur-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-surface-850 border-surface-700 text-slate-300">60 Min.</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button id="ai-generate-btn" type="button" onclick="generateAiWorkout(false)" class="flex-1 sm:flex-none px-6 py-3 rounded-xl text-sm font-extrabold bg-violet-600 hover:bg-violet-500 text-white shadow-lg cursor-pointer transition flex items-center justify-center gap-2">
+            <span>✨</span><span>KI-Plan erstellen</span>
+          </button>
+          <button type="button" onclick="generateAiWorkout(true)" class="px-4 py-3 rounded-xl text-sm font-bold bg-surface-800 hover:bg-surface-700 border border-violet-500/40 text-violet-200 cursor-pointer transition flex items-center justify-center gap-1.5">
+            <span>🔀</span><span>Neu mischen / Alternative</span>
+          </button>
+          <span id="ai-status-text" class="text-xs text-slate-400"></span>
+        </div>
+      </div>
+
+      <div id="ai-result-container" class="hidden space-y-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: 8-WOCHEN-PLAN (32 EINHEITEN) ==================== -->
+    <section id="tab-plan" class="tab-content tab-panel hidden space-y-4">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white">8-Wochen-Trainingsplan (32 Einheiten)</h2>
+            <p class="text-xs text-slate-400">Finnlo Bio Force HAM-3842 (Woche 1–8, 4 Trainingstage/Woche, Bestwert-Vorbelegung).</p>
+          </div>
+          <div id="plan-week-buttons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+      <div id="plan-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: BAUCH (10 ÜBUNGEN) ==================== -->
+    <section id="tab-abs" class="tab-content tab-panel hidden space-y-4">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">🔥 Top 10 Bauchmuskelübungen — <span class="profile-inline-name accent-text">Christian</span></h2>
+          <p class="text-xs text-slate-400">Wissenschaftlich bewährt für gerade, schräge &amp; tiefe Core-Muskulatur (Anti-Extension &amp; Anti-Rotation).</p>
+        </div>
+        <button type="button" onclick="saveSpecialtyLog('abs')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg cursor-pointer shrink-0">
+          ✓ Bauch-Einheit speichern
+        </button>
+      </div>
+      <div id="abs-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 flex justify-end">
+        <button type="button" onclick="saveSpecialtyLog('abs')" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg cursor-pointer">
+          ✓ Bauch-Einheit im Verlauf speichern
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: LIEGESTÜTZE (10 ÜBUNGEN) ==================== -->
+    <section id="tab-pushups" class="tab-content tab-panel hidden space-y-4">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">💪 Top 10 Liegestütz-Übungen — <span class="profile-inline-name accent-text">Christian</span></h2>
+          <p class="text-xs text-slate-400">Progressionen für Brust, vordere Schulter, Trizeps und Rumpfstabilität.</p>
+        </div>
+        <button type="button" onclick="saveSpecialtyLog('pushups')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg cursor-pointer shrink-0">
+          ✓ Liegestütz-Einheit speichern
+        </button>
+      </div>
+      <div id="pushups-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 flex justify-end">
+        <button type="button" onclick="saveSpecialtyLog('pushups')" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg cursor-pointer">
+          ✓ Liegestütz-Einheit im Verlauf speichern
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: KETTLEBELL (10 ÜBUNGEN) ==================== -->
+    <section id="tab-kettlebell" class="tab-content tab-panel hidden space-y-4">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">🏋️‍♂️ Top 10 Kettlebell Arme &amp; Oberkörper — <span class="profile-inline-name accent-text">Christian</span></h2>
+          <p class="text-xs text-slate-400">Inkl. einstellbarem Kettlebell-Gewicht in kg (−2 / +2 kg) und vorgegebenen Sätzen &amp; Wiederholungen.</p>
+        </div>
+        <button type="button" onclick="saveSpecialtyLog('kettlebell')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg cursor-pointer shrink-0">
+          ✓ Kettlebell-Einheit speichern
+        </button>
+      </div>
+      <div id="kettlebell-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 flex justify-end">
+        <button type="button" onclick="saveSpecialtyLog('kettlebell')" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg cursor-pointer">
+          ✓ Kettlebell-Einheit im Verlauf speichern
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: ÜBUNGEN (110 + EIGENE + FOTOS) ==================== -->
+    <section id="tab-exercises" class="tab-content tab-panel hidden space-y-4">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white">Übungskatalog (HAM-3842)</h2>
+            <p class="text-xs text-slate-400">110 deutsche Bio-Force-Übungen + eigene Übungen mit Foto-Upload (IndexedDB) &amp; Vollbild-Zoom.</p>
+          </div>
+          <button type="button" onclick="openCustomExerciseModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-bg accent-bg-hover text-white cursor-pointer">
+            + Eigene Übung
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-850 border border-surface-700/80 rounded-xl px-3 py-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="photo-storage-status" class="font-semibold text-slate-200">Gespeicherte Fotos: 0 (IndexedDB)</span>
+          </div>
+          <span class="text-[11px] text-slate-400">Komprimierung: max. 1024×1024 px • JPEG 78%</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <select id="lib-cat-filter" onchange="renderExerciseLibrary()" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
+            <option value="ALL">Alle Kategorien</option>
+            <option value="Beine">Beine (1–31)</option>
+            <option value="Brust & Rücken">Brust &amp; Rücken (32–59)</option>
+            <option value="Schultern">Schultern (60–80)</option>
+            <option value="Arme">Arme (81–105)</option>
+            <option value="Bauch & unterer Rücken">Bauch &amp; Rücken (106–110)</option>
+            <option value="CUSTOM">Eigene Übungen</option>
+          </select>
+          <input id="lib-search-input" type="text" placeholder="Suche z. B. Bizeps-Curls stehend, Latzug..." oninput="renderExerciseLibrary()" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500" />
+        </div>
+      </div>
+      <div id="exercise-library-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== TAB 8: FORTSCHRITT ==================== -->
+    <section id="tab-progress" class="tab-content tab-panel hidden space-y-3">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white">Fortschritt — <span class="profile-inline-name accent-text">Christian</span></h2>
+            <p class="text-[11px] text-slate-400">KPIs, Diagramm &amp; Karten zeigen <strong class="text-slate-200">nur die unten ausgewählten Übungen</strong>.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="mergeDuplicatesManually()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 cursor-pointer">
+              🧹 Duplikate prüfen &amp; zusammenführen
+            </button>
+            <button type="button" onclick="loadSampleProgressData()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-tnt-500/15 hover:bg-tnt-500/25 border border-tnt-500/30 text-tnt-400 cursor-pointer">
+              Demo
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-surface-800">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer select-none">
+            <input id="hide-zero-kg-toggle" type="checkbox" checked onchange="toggleHideZeroKg(this.checked)" class="w-4 h-4 rounded bg-surface-850 border-surface-600 accent-amber-500" />
+            <span>0-kg-Einträge ausblenden</span>
+          </label>
+          <span id="zero-kg-hint" class="text-[11px] text-slate-400"></span>
+        </div>
+
+        <div id="progress-kpis" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">Maximalgewicht pro Trainingstag (kg / lbs)</h3>
+            <span id="progress-line-count" class="text-[11px] text-slate-400"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="selectAllProgressLines()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-800 hover:bg-surface-700 border border-surface-700 text-slate-200 cursor-pointer">Alle</button>
+            <button type="button" onclick="selectOnlyFirstProgressLine()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-800 hover:bg-surface-700 border border-surface-700 text-slate-200 cursor-pointer">Nur 1.</button>
+          </div>
+        </div>
+
+        <div id="progress-legend" class="flex flex-wrap gap-1.5"></div>
+
+        <div class="relative w-full overflow-x-auto">
+          <div id="progress-chart-container" class="w-full"></div>
+          <div id="progress-tooltip" class="hidden fixed z-[2500] pointer-events-none bg-surface-950/95 border border-surface-600 rounded-xl px-3 py-2 text-xs shadow-2xl max-w-[240px]"></div>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <h3 class="text-sm font-bold text-white px-1">Übersicht (Start → Max → Differenz)</h3>
+        <div id="progress-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 9: VERLAUF ==================== -->
+    <section id="tab-history" class="tab-content tab-panel hidden space-y-4">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">Trainingsverlauf — <span class="profile-inline-name accent-text">Christian</span></h2>
+          <p class="text-xs text-slate-400">Alle Bio-Force-, Bauch-, Liegestütz- und Kettlebell-Einheiten des aktiven Profils.</p>
+        </div>
+      </div>
+      <div id="history-list-container" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 10: RECHNER & BACKUPS ==================== -->
+    <section id="tab-data" class="tab-content tab-panel hidden space-y-4">
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">Daten-Backup (Christian &amp; Kristin)</h2>
+          <p class="text-xs text-slate-400">Hauptspeicher: <code class="text-emerald-400">bioforce_persistent_store</code> • Auto-Backup: <code class="text-slate-300">bioforce_persistent_backup</code></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportJSON()" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-bg accent-bg-hover text-white cursor-pointer">⬇ JSON exportieren</button>
+          <label class="px-3.5 py-2 rounded-xl text-xs font-bold bg-surface-800 hover:bg-surface-700 border border-surface-600 text-slate-200 cursor-pointer">
+            ⬆ JSON importieren
+            <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="exportCSV()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">⬇ CSV exportieren</button>
+        </div>
+      </div>
+
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">Foto-Backup (IndexedDB)</h2>
+          <p class="text-xs text-slate-400">Exportiere oder importiere alle gespeicherten Übungsfotos. <span id="backup-photo-count" class="text-emerald-400 font-semibold"></span></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportPhotosJSON()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white cursor-pointer">⬇ Fotos exportieren (JSON)</button>
+          <label class="px-3.5 py-2 rounded-xl text-xs font-bold bg-surface-800 hover:bg-surface-700 border border-surface-600 text-slate-200 cursor-pointer">
+            ⬆ Fotos importieren (JSON)
+            <input type="file" accept=".json,application/json" onchange="importPhotosJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 space-y-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">lbs ↔ kg Umrechner (5–110 lbs)</h2>
+          <p class="text-xs text-slate-400">Die Skala auf den Schwingarmen der Bio Force ist in amerikanischen Pfund (lbs) angegeben.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-surface-850 border border-surface-700 rounded-xl p-3.5">
+          <div>
+            <label for="calc-lbs" class="block text-xs font-semibold text-slate-300 mb-1">Pfund (lbs) → Kilogramm (kg)</label>
+            <div class="flex items-center gap-2">
+              <input id="calc-lbs" type="number" step="2.5" value="60" oninput="calcFromLbs()" class="w-28 bg-surface-900 border border-surface-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+              <span id="calc-lbs-out" class="text-sm font-extrabold text-tnt-400">≈ 27,24 kg</span>
+            </div>
+          </div>
+          <div>
+            <label for="calc-kg" class="block text-xs font-semibold text-slate-300 mb-1">Kilogramm (kg) → Pfund (lbs)</label>
+            <div class="flex items-center gap-2">
+              <input id="calc-kg" type="number" step="2.5" value="25" oninput="calcFromKg()" class="w-28 bg-surface-900 border border-surface-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+              <span id="calc-kg-out" class="text-sm font-extrabold accent-text">≈ 55 lbs</span>
+            </div>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-72 overflow-y-auto border border-surface-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="sticky top-0 bg-surface-850 border-b border-surface-700 text-slate-300">
+              <tr>
+                <th class="py-2 px-3">lbs</th>
+                <th class="py-2 px-3">ca. kg</th>
+              </tr>
+            </thead>
+            <tbody id="lbs-kg-table-body" class="divide-y divide-surface-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: TEILEN / SYNC (JSON COPY/PASTE) ==================== -->
+  <div id="share-sync-modal" class="app-modal fixed inset-0 z-[5000] items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-surface-800 pb-2.5">
+        <h3 class="text-base font-bold text-white">🔗 Teilen &amp; Sync (JSON-Code)</h3>
+        <button type="button" onclick="closeModal('share-sync-modal')" class="text-slate-400 hover:text-white text-lg px-2 cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs text-slate-300">
+        <p>Kopiere den JSON-Code von diesem Gerät und füge ihn auf dem anderen Gerät (z. B. Kristins iPhone) ein:</p>
+        <textarea id="sync-json-textarea" rows="6" class="w-full bg-surface-950 border border-surface-700 rounded-xl p-2.5 font-mono text-[11px] text-slate-200 focus:outline-none"></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="copySyncJson()" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-bg text-white cursor-pointer">📋 Code kopieren</button>
+          <button type="button" onclick="importSyncJsonFromTextarea()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">⬇ Eingefügten Code laden</button>
+        </div>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeModal('share-sync-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-800 text-slate-200 cursor-pointer">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EIGENE ÜBUNG ANLEGEN (INKL. FOTO) ==================== -->
+  <div id="custom-ex-modal" class="app-modal fixed inset-0 z-[5000] items-center justify-center bg-black/80 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3 my-auto">
+      <div class="flex items-center justify-between border-b border-surface-800 pb-2.5">
+        <h3 class="text-base font-bold text-white">+ Eigene Übung anlegen</h3>
+        <button type="button" onclick="closeCustomExerciseModal()" class="text-slate-400 hover:text-white text-lg px-2 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="saveCustomExercise(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Übungsname *</label>
+          <input id="cex-name" type="text" required placeholder="z. B. Kabel-Überzüge mit Seil" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Kategorie</label>
+            <select id="cex-cat" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="Arme">Arme</option>
+              <option value="Beine">Beine</option>
+              <option value="Brust & Rücken">Brust &amp; Rücken</option>
+              <option value="Schultern">Schultern</option>
+              <option value="Bauch & unterer Rücken">Bauch &amp; unterer Rücken</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Rollen-Position</label>
+            <select id="cex-zone" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="top">Lat-Tower oben</option>
+              <option value="mid">Querbalken Mitte</option>
+              <option value="low">Grundrahmen unten</option>
+              <option value="leg">Beinstrecker</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Sitz</label>
+            <select id="cex-seat" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-2 py-2 text-xs text-white">
+              <option value="angebracht">angebracht</option>
+              <option value="entfernt">entfernt</option>
+              <option value="variabel">variabel</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Beinstrecker</label>
+            <select id="cex-leg" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-2 py-2 text-xs text-white">
+              <option value="angebracht">angebracht</option>
+              <option value="entfernt">entfernt</option>
+              <option value="variabel">variabel</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Zubehör</label>
+            <input id="cex-acc" type="text" value="Handgriffe" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-2 py-2 text-xs text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Standard-Sätze</label>
+            <input id="cex-sets" type="number" min="1" max="10" value="3" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Standard-Wdh.</label>
+            <input id="cex-reps" type="number" min="1" max="100" value="12" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Ausführung / Tipps</label>
+          <input id="cex-tips" type="text" placeholder="z. B. Kontrolliert ausführen, kein Schwung" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+        <div class="bg-surface-850 border border-surface-700 rounded-xl p-3 flex items-center gap-3">
+          <div id="cex-photo-preview" class="w-16 h-16 rounded-xl bg-surface-950 border border-surface-700 overflow-hidden flex items-center justify-center text-[10px] text-slate-400 shrink-0">Kein Foto</div>
+          <div class="flex-1 space-y-1">
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-900 hover:bg-surface-700 border border-surface-600 text-slate-100 cursor-pointer">
+              <span>📷 Foto wählen (optional)</span>
+              <input id="cex-photo-input" type="file" accept="image/*" onchange="onCustomExercisePhotoChange(event)" class="hidden" />
+            </label>
+            <p class="text-[10px] text-slate-400">Wird auf max. 1024×1024 px komprimiert &amp; in IndexedDB gespeichert.</p>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeCustomExerciseModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-800 text-slate-300 cursor-pointer">Abbrechen</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold accent-bg text-white cursor-pointer">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BESTÄTIGUNG (KEIN confirm()) ==================== -->
+  <div id="confirm-modal" class="app-modal fixed inset-0 z-[5000] items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+    <div class="bg-surface-900 border border-surface-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3">
+      <h3 id="confirm-modal-title" class="text-base font-bold text-white">Wirklich löschen?</h3>
+      <p id="confirm-modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-surface-800 hover:bg-surface-700 text-slate-300 cursor-pointer">Abbrechen</button>
+        <button id="confirm-modal-ok-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">Löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VOLLBILD FOTO-ZOOM-LIGHTBOX ==================== -->
+  <div id="photo-lightbox" class="app-modal fixed inset-0 z-[9999] flex-col bg-black/95 select-none" onclick="onLightboxBackdropClick(event)">
+    <div class="flex items-center justify-between gap-3 px-4 py-3 bg-surface-950/95 border-b border-surface-800 shrink-0" onclick="event.stopPropagation()">
+      <h3 id="lightbox-title" class="text-sm sm:text-base font-extrabold text-white truncate">Übungsfoto</h3>
+      <button type="button" onclick="closePhotoLightbox()" class="w-9 h-9 rounded-xl bg-surface-800 hover:bg-rose-600 border border-surface-700 text-white font-bold text-base flex items-center justify-center cursor-pointer shrink-0">✕</button>
+    </div>
+    <div id="lightbox-stage" class="flex-1 relative overflow-hidden flex items-center justify-center touch-none cursor-grab active:cursor-grabbing" onclick="onLightboxBackdropClick(event)">
+      <img id="lightbox-img" src="" alt="Übungsfoto Großansicht" draggable="false" class="max-w-full max-h-full object-contain origin-center" style="transform: translate(0px, 0px) scale(1);" />
+    </div>
+    <div class="flex flex-wrap items-center justify-center gap-2 px-4 py-3 bg-surface-950/95 border-t border-surface-800 shrink-0" onclick="event.stopPropagation()">
+      <button type="button" onclick="adjustLightboxZoom(-0.5)" class="w-10 h-10 rounded-xl bg-surface-800 hover:bg-surface-700 border border-surface-700 text-white font-extrabold text-lg flex items-center justify-center cursor-pointer">−</button>
+      <button type="button" onclick="resetLightboxZoom()" id="lightbox-zoom-label" class="min-w-[72px] h-10 px-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-surface-700 font-mono text-sm font-extrabold text-tnt-400 tabular-nums cursor-pointer">100%</button>
+      <button type="button" onclick="adjustLightboxZoom(0.5)" class="w-10 h-10 rounded-xl bg-surface-800 hover:bg-surface-700 border border-surface-700 text-white font-extrabold text-lg flex items-center justify-center cursor-pointer">+</button>
+    </div>
+  </div>
+
+  <!-- ==================== CLEAN APPLICATION SCRIPT (v4.6 DE) ==================== -->
+  <script>
+    /* =========================================================================
+       1. KONSTANTEN, UMRECHNUNG & HELFER
+       ========================================================================= */
+    const LBS_KG_EXACT = 0.45359237;
+    const STORE_KEY = 'bioforce_persistent_store';
+    const BACKUP_KEY = 'bioforce_persistent_backup';
+    const LEGACY_KEYS = ['bioforce_v1', 'bioforce_v2', 'bioforce_v3', 'bioforce_de', 'bioforce_tracker_data_v1'];
+    const PHOTO_DB_NAME = 'bioforce_photos_db';
+    const PHOTO_STORE_NAME = 'photos';
+
+    function lbsToKg(lbs) {
+      return Math.round((parseFloat(lbs) || 0) * LBS_KG_EXACT * 100) / 100;
+    }
+    function kgToLbsRounded(kg) {
+      return Math.round(((Number(kg) || 0) / LBS_KG_EXACT) * 2) / 2;
+    }
+    function fmtNum(n, dec = 1) {
+      return Number(n || 0).toFixed(dec).replace(/\.0$/, '').replace('.', ',');
+    }
+    function getTodayISO() {
+      const d = new Date();
+      return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+    function fmtDateDE(iso) {
+      if (!iso) return '—';
+      const p = String(iso).split('-');
+      return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : iso;
+    }
+    function uid() {
+      return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    }
+    function esc(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function fisherYatesShuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /* =========================================================================
+       2. DUPLIKAT-NORMALISIERUNG
+       ========================================================================= */
+    const EXERCISE_NAME_ALIASES = {
+      'stehend bizeps-curls': 'Bizeps-Curls stehend',
+      'stehend bizeps curls': 'Bizeps-Curls stehend',
+      'bizepscurls stehend': 'Bizeps-Curls stehend',
+      'bizeps curls stehend': 'Bizeps-Curls stehend',
+      'einarmige bizepscurls stehend': 'Bizeps-Curls einarmig',
+      'einarmige bizeps-curls stehend': 'Bizeps-Curls einarmig',
+      'einarmig hammer-curls': 'Hammer-Curls einarmig',
+      'hammercurls': 'Hammer-Curls',
+      'stehendes trizepsdrücken': 'Trizepsdrücken',
+      'trizepsdrücken stehend': 'Trizepsdrücken',
+      'trizepsstrecken überkopf sitzend': 'Trizepsdrücken überkopf',
+      'bankdrücken sitzend': 'Bankdrücken',
+      'einarmiges bankdrücken': 'Bankdrücken einarmig',
+      'latziehen (vorne)': 'Latzug nach vorne',
+      'latziehen zur brust': 'Latzug zur Brust',
+      'latziehen mit untergriff': 'Latzug mit Untergriff',
+      'stehendes rudern': 'Rudern stehend',
+      'bauchcrunches': 'Bauch Crunches',
+      'seitliche crunches': 'Schräge Crunches',
+      'beinstrecker sitzend': 'Beinstrecker',
+      'schulterpresse sitzend': 'Schulterdrücken sitzend',
+      'wadenheben': 'Wadendrücken',
+      'rückenstrecker': 'Rückenstrecker sitzend',
+    };
+
+    function normalizeExerciseName(name) {
+      if (!name) return '';
+      const t = String(name).trim().replace(/\s+/g, ' ');
+      return EXERCISE_NAME_ALIASES[t.toLowerCase()] || t;
+    }
+
+    /* =========================================================================
+       3. ALLE 110 DEUTSCHEN FINNLO BIO FORCE (HAM-3842) ÜBUNGEN
+       ========================================================================= */
+    const RAW_EXERCISES = [
+      [1,'Kniebeugen','Beine','low','entfernt','entfernt','Handgriffe','Basis unten','Hüftbreit vor Gerät, Griffe auf Schulterhöhe. Rücken gerade halten.'],
+      [2,'Kniebeugen einbeinig','Beine','low','entfernt','entfernt','Handgriffe','Basis unten','Ausfallschritt vor Gerät, vorderes Knie bis parallel beugen.'],
+      [3,'Ausfallschritt rückwärts','Beine','low','entfernt','entfernt','Handgriffe','Basis unten','Schritt zurück bis vorderer Oberschenkel parallel.'],
+      [4,'Beinstrecker','Beine','leg','angebracht','angebracht','keine','Beinstrecker','Sitzend, Beine zwischen Polster, Knie kontrolliert strecken.'],
+      [5,'Beinstrecken einseitig','Beine','leg','angebracht','angebracht','keine','Beinstrecker','Sitzend, ein Bein kontrolliert strecken.'],
+      [6,'Kreuzheben mit gestreckten Beinen','Beine','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, aus der Hüfte aufrichten.'],
+      [7,'Kreuzheben','Beine','low','entfernt','entfernt','Latissimusstange','Basis unten','Zum Gerät, Stange von unten greifen, Rücken gerade.'],
+      [8,'Bein-Curls','Beine','leg','angebracht','angebracht','keine','Beinstrecker','Stehend, Oberschenkel ans Polster, Bein anwinkeln.'],
+      [9,'Wadendrücken','Beine','low','entfernt','entfernt','Handgriffe','Basis unten','Zum Gerät, Fersen kräftig auf Fußballen anheben.'],
+      [10,'Wadendrücken Außen','Beine','low','entfernt','entfernt','Handgriffe','Basis unten','Zehen nach außen gedreht, Fersen anheben.'],
+      [11,'Wadendrücken Innen','Beine','low','entfernt','entfernt','Handgriffe','Basis unten','Zehen nach innen gedreht, Fersen anheben.'],
+      [12,'Kickbacks einbeinig','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Am Haltegriff abstützen, Bein gestreckt nach hinten drücken.'],
+      [13,'Beindrücken','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Bein angewinkelt nach hinten durchdrücken.'],
+      [14,'Hüftbeugen stehend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rücken zum Gerät, Oberschenkel bis parallel anheben.'],
+      [15,'Hüftstrecken stehend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Zum Gerät, Knie gebeugt nach hinten drücken.'],
+      [16,'Abduktorenübung stehend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Seitlich stehend, äußeres Bein abspreizen.'],
+      [17,'Adduktorenübung stehend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Seitlich stehend, inneres Bein vorbeiziehen.'],
+      [18,'Hüftstrecker liegend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rückenlage, gestrecktes Bein zum Boden drücken.'],
+      [19,'Abduktoren-/Adduktorenübung liegend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rückenlage, beide Beine öffnen und schließen.'],
+      [20,'Abduktoren-/Adduktoren liegend einb.','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rückenlage, ein Bein seitlich öffnen und schließen.'],
+      [21,'Beinpresse liegend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rückenlage, beide Beine nach vorne strecken.'],
+      [22,'Beinpresse einbeinig liegend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rückenlage, ein Bein nach vorne strecken.'],
+      [23,'Scherentritte','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rückenlage, abwechselnde Scherenbewegung.'],
+      [24,'Wedeltritte','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rückenlage, kleine Wechseltritte über dem Boden.'],
+      [25,'Hüftkreisen liegend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rückenlage, kreisende Bewegung beider Beine.'],
+      [26,'Hüftkreisen einbeinig liegend','Beine','low','entfernt','entfernt','Fußschlaufen','Basis unten','Rückenlage, kreisende Bewegung eines Beins.'],
+      [27,'Beinpresse einbeinig sitzend','Beine','low','angebracht','entfernt','Fußschlaufen','Basis unten','Sitzend, ein Bein auf Sitzhöhe nach vorne strecken.'],
+      [28,'Abduktorenübung einbeinig sitzend','Beine','low','angebracht','entfernt','Fußschlaufen','Basis unten','Seitlich sitzend, äußeres Bein zur Seite drücken.'],
+      [29,'Adduktorenübung einbeinig sitzend','Beine','low','angebracht','entfernt','Fußschlaufen','Basis unten','Sitzend, Bein von außen nach vorne ziehen.'],
+      [30,'Sprunggelenk laterale Rotation','Beine','low','angebracht','angebracht','Fußschlaufen','Basis unten','Seitlich sitzend, Knöchel nach außen drehen.'],
+      [31,'Sprunggelenk mediale Rotation','Beine','low','angebracht','angebracht','Fußschlaufen','Basis unten','Seitlich sitzend, Knöchel nach innen drehen.'],
+      [32,'Bankdrücken','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, Seile unter Armen, gerade nach vorne drücken.'],
+      [33,'Bankdrücken einarmig','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, einarmig nach vorne drücken, Rumpf stabil.'],
+      [34,'Schrägbankdrücken','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, Seile über Armen, schräg nach oben drücken.'],
+      [35,'Schrägbankdrücken einarmig','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, einarmig schräg nach oben drücken.'],
+      [36,'Fliegende','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, Arme vor der Brust im Bogen zusammenführen.'],
+      [37,'Fliegende einarmig','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, einen Arm zur Brustmitte führen.'],
+      [38,'Fliegende auf der Schrägbank','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, Arme nach vorne oben zusammenführen.'],
+      [39,'Fliegende Schrägbank einarmig','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, einarmig schräg nach oben führen.'],
+      [40,'Negatives Schrägbankdrücken','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Becken vor, Arme nach vorne unten drücken.'],
+      [41,'Bankdrücken mit engem Griff','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, Daumen innen, eng nach vorne drücken.'],
+      [42,'Latzug zur Brust','Brust & Rücken','top','angebracht','angebracht','Latissimusstange','Lat-Tower oben','Gesicht zum Gerät, Stange kontrolliert zur Brust ziehen.'],
+      [43,'Latzug nach vorne','Brust & Rücken','top','angebracht','angebracht','Latissimusstange','Lat-Tower oben','Sitzend, Stange von oben zur Brust ziehen.'],
+      [44,'Latzug einarmig','Brust & Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Gesicht zum Gerät, einarmig nach unten ziehen.'],
+      [45,'Latzug mit Untergriff','Brust & Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Gesicht zum Gerät, Untergriff zur Brust ziehen.'],
+      [46,'Latzug Untergriff einarmig','Brust & Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Gesicht zum Gerät, einarmig im Untergriff ziehen.'],
+      [47,'Latzug mit neutralem Griff','Brust & Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Gesicht zum Gerät, neutraler Griff zur Brust.'],
+      [48,'Latzug neutraler Griff einarmig','Brust & Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Einarmig im neutralen Griff zur Brust ziehen.'],
+      [49,'Überzüge','Brust & Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Sitzend, gestreckte Arme bis Bauchhöhe ziehen.'],
+      [50,'Überzüge einarmig','Brust & Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Sitzend, einarmig gestreckt bis Bauchhöhe ziehen.'],
+      [51,'Seitdrücken','Brust & Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Sitzend, Arme seitlich bis Bauchhöhe ziehen.'],
+      [52,'Seitdrücken einarmig','Brust & Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Sitzend, einarmig seitlich nach unten ziehen.'],
+      [53,'Rudern stehend','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Vor Gerät, Hände Richtung Bauch ziehen, Schulterblätter zusammen.'],
+      [54,'Rudern stehend einarmig','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Einarmig Richtung Bauch ziehen, Ellbogen eng.'],
+      [55,'Rudern stehend Obergriff','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Vor Gerät, im Obergriff Richtung Bauch ziehen.'],
+      [56,'Rudern stehend Obergriff einarmig','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Einarmig im Obergriff Richtung Bauch ziehen.'],
+      [57,'Rudern stehend Untergriff','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Vor Gerät, im Untergriff Richtung Bauch ziehen.'],
+      [58,'Rudern stehend Untergriff einarmig','Brust & Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Einarmig im Untergriff Richtung Bauch ziehen.'],
+      [59,'Überzüge stehend','Brust & Rücken','top','entfernt','entfernt','Latissimusstange','Lat-Tower oben','Stehend, gestreckte Arme Richtung Hüfte drücken.'],
+      [60,'Schulterdrücken sitzend','Schultern','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, Arme im Bogen über den Kopf strecken.'],
+      [61,'Einarmiges Schulterdrücken','Schultern','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, einarmig über Kopf strecken.'],
+      [62,'Schulterziehen (Shrugs)','Schultern','low','entfernt','entfernt','Latissimusstange','Basis unten','Stehend, gestreckte Arme, Schultern kräftig hochziehen.'],
+      [63,'Nackenziehen','Schultern','low','entfernt','entfernt','Latissimusstange','Basis unten','Stehend, Stange Richtung Brust ziehen, Ellbogen hoch.'],
+      [64,'Frontheben stehend','Schultern','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, Arme vorne bis Schulterhöhe heben.'],
+      [65,'Frontheben stehend einarmig','Schultern','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, einarmig bis Schulterhöhe heben.'],
+      [66,'Seitheben stehend','Schultern','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, Arme seitlich bis Schulterhöhe heben.'],
+      [67,'Seitheben stehend einarmig','Schultern','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, einarmig seitlich anheben.'],
+      [68,'Delta-Rudern stehend','Schultern','mid','entfernt','entfernt','Handgriffe','Querbalken','Vor Gerät, Ellbogen nach hinten oben ziehen.'],
+      [69,'Delta-Rudern einarmig','Schultern','mid','entfernt','entfernt','Handgriffe','Querbalken','Einarmig nach hinten oben ziehen.'],
+      [70,'Cablecross','Schultern','mid','entfernt','entfernt','Handgriffe','Querbalken','Vor Gerät, gekreuzte Seile seitlich öffnen.'],
+      [71,'Frontheben sitzend','Schultern','low','angebracht','angebracht','Handgriffe','Basis unten','Sitzend, untere Handgriffe vorne anheben.'],
+      [72,'Frontheben sitzend einarmig','Schultern','low','angebracht','angebracht','Handgriffe','Basis unten','Sitzend, einarmig vorne anheben.'],
+      [73,'Seitheben sitzend','Schultern','low','angebracht','angebracht','Handgriffe','Basis unten','Sitzend, untere Handgriffe seitlich anheben.'],
+      [74,'Seitheben sitzend einarmig','Schultern','low','angebracht','angebracht','Handgriffe','Basis unten','Sitzend, einarmig seitlich anheben.'],
+      [75,'Handgelenk Außenrotation','Schultern','mid','entfernt','entfernt','Handgriffe','Querbalken','Seitlich, Ellbogen 90° am Körper, nach außen drehen.'],
+      [76,'Handgelenk Innenrotation','Schultern','mid','entfernt','entfernt','Handgriffe','Querbalken','Seitlich, innerer Arm 90°, zum Körper drehen.'],
+      [77,'Schulter Rotation nach oben','Schultern','mid','entfernt','entfernt','Handgriffe','Querbalken','Zum Gerät, Hände über Ellbogen rotieren.'],
+      [78,'Rückziehen','Schultern','mid','entfernt','entfernt','Handgriffe','Querbalken','Vor Gerät, gestreckte Arme nach hinten ziehen.'],
+      [79,'Schulter Außenrotation gestreckt','Schultern','mid','entfernt','entfernt','Handgriffe','Querbalken','Seitlich, gestreckten Arm diagonal nach außen ziehen.'],
+      [80,'Schulter Innenrotation gestreckt','Schultern','mid','entfernt','entfernt','Handgriffe','Querbalken','Seitlich, gestreckten Arm diagonal nach innen ziehen.'],
+      [81,'Bizeps-Curls stehend','Arme','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, Untergriff, Ellbogen eng am Körper.'],
+      [82,'Bizeps-Curls einarmig','Arme','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, einarmig ohne Schwung beugen.'],
+      [83,'Hammer-Curls','Arme','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, neutraler Griff (Daumen nach vorne).'],
+      [84,'Hammer-Curls einarmig','Arme','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, einarmig im neutralen Griff.'],
+      [85,'Bizeps-Curls mit Obergriff','Arme','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, Obergriff, Arme anwinkeln.'],
+      [86,'Bizeps-Curls Obergriff einarmig','Arme','low','entfernt','entfernt','Handgriffe','Basis unten','Rücken zum Gerät, einarmig im Obergriff.'],
+      [87,'Bizeps-Curls gebogene Stange','Arme','low','entfernt','entfernt','Latissimusstange','Basis unten','Zum Gerät, Untergriff an Stange, Ellbogen fixiert.'],
+      [88,'Bizeps-Curls Obergriff Stange','Arme','low','entfernt','entfernt','Latissimusstange','Basis unten','Zum Gerät, Obergriff an Stange, Ellbogen eng.'],
+      [89,'Konzentrations-Curls sitzend','Arme','low','angebracht','angebracht','Handgriffe','Basis unten','Sitzend, Ellbogen auf Knie abstützen, Arm beugen.'],
+      [90,'Unterarm-Curls sitzend','Arme','low','angebracht','entfernt','Handgriffe','Basis unten','Unterarme auf Oberschenkeln, Handgelenke im Untergriff beugen.'],
+      [91,'Unterarm-Curls Obergriff sitzend','Arme','low','angebracht','entfernt','Handgriffe','Basis unten','Unterarme auf Oberschenkeln, Handgelenke im Obergriff strecken.'],
+      [92,'Trizepsdrücken überkopf','Arme','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, Griffe hinter Kopf nach oben strecken.'],
+      [93,'Trizepsstrecken überkopf einarmig','Arme','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, einarmig über Kopf strecken.'],
+      [94,'Trizepsdrücken','Arme','top','entfernt','entfernt','Latissimusstange','Lat-Tower oben','Zum Gerät, Obergriff 90°, Ellbogen nach unten strecken.'],
+      [95,'Trizepsdrücken mit Untergriff','Arme','top','entfernt','entfernt','Latissimusstange','Lat-Tower oben','Zum Gerät, Untergriff, Ellbogen durchstrecken.'],
+      [96,'Getrenntes Trizepsdrücken','Arme','top','entfernt','entfernt','Handgriff an Lattower','Lat-Tower oben','Zum Gerät, nur Unterarme nach unten strecken.'],
+      [97,'Trizepsdrücken einarmig','Arme','top','entfernt','entfernt','Handgriff an Lattower','Lat-Tower oben','Zum Gerät, einarmig nach unten strecken.'],
+      [98,'Trizepsdrücken einarmig Obergriff','Arme','top','entfernt','entfernt','Handgriff an Lattower','Lat-Tower oben','Zum Gerät, einarmig im Unter-/Obergriff strecken.'],
+      [99,'Trizeps-Kickbacks einarmig','Arme','mid','entfernt','entfernt','Handgriffe','Querbalken','Leicht vorbeugen, Arm nach hinten unten strecken.'],
+      [100,'Trizeps-Kickbacks einarmig Untergr.','Arme','mid','entfernt','entfernt','Handgriffe','Querbalken','Einarmig im Untergriff nach hinten strecken.'],
+      [101,'Trizeps-Kickback','Arme','mid','entfernt','entfernt','Handgriffe','Querbalken','Beidarmig im Obergriff nach hinten strecken.'],
+      [102,'Trizeps-Kickbacks mit Untergriff','Arme','mid','entfernt','entfernt','Handgriffe','Querbalken','Beidarmig im Untergriff nach hinten strecken.'],
+      [103,'Dips','Arme','top','entfernt','entfernt','Handgriff an Lattower','Lat-Tower oben','Rücken zum Gerät, Hände eng am Körper nach unten drücken.'],
+      [104,'Dips einarmig','Arme','top','entfernt','entfernt','Handgriff an Lattower','Lat-Tower oben','Rücken zum Gerät, einarmig nach unten drücken.'],
+      [105,'Trizeps-Strecker gekreuzt','Arme','mid','angebracht','angebracht','Handgriffe','Querbalken','Sitzend, gegenüberliegenden Griff vor Körper strecken.'],
+      [106,'Bauch Crunches','Bauch & unterer Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Vorwärts sitzend, Wirbelsäule kontrolliert einrollen.'],
+      [107,'Schräge Crunches','Bauch & unterer Rücken','top','angebracht','angebracht','Handgriff an Lattower','Lat-Tower oben','Vorwärts sitzend, einrollen und seitlich drehen.'],
+      [108,'Oberkörperdrehen stehend','Bauch & unterer Rücken','mid','entfernt','entfernt','Handgriffe','Querbalken','Seitlich, gestreckte Arme, Oberkörper nach außen drehen.'],
+      [109,'Seitbeugen','Bauch & unterer Rücken','low','entfernt','entfernt','Handgriffe','Basis unten','Seitlich, innerer Griff, Oberkörper nach außen neigen.'],
+      [110,'Rückenstrecker sitzend','Bauch & unterer Rücken','mid','angebracht','angebracht','Handgriffe','Querbalken','Zum Gerät, Griffe an Brust, Wirbelsäule aufrichten.'],
+    ];
+
+    const DEFAULT_EXERCISES = RAW_EXERCISES.map(([num, name, muscleGroup, zone, seat, legExt, accessory, pulley, tips]) => ({
+      id: `ex-${num}`, num, name, muscleGroup, zone, seat, legExt, accessory, pulley, tips, defaultSets: 3, defaultReps: 12, isCustom: false
+    }));
+
+    /* =========================================================================
+       4. SPEZIAL-PROGRAMME (BAUCH, LIEGESTÜTZE, KETTLEBELL — JE 10 ÜBUNGEN)
+       ========================================================================= */
+    const SPECIALTY_CATALOG = {
+      abs: {
+        title: 'Bauchmuskeltraining (Top 10)', icon: '🔥', hasWeight: false,
+        exercises: [
+          { id: 'abs-1', name: 'Dead Bug', target: 'Tiefer Core • Anti-Extension', sets: 3, reps: 12, unit: 'Wdh./Seite', tip: 'Unterer Rücken bleibt fest auf der Matte.' },
+          { id: 'abs-2', name: 'Plank mit Schulter-Tippen', target: 'Gerade & schräge Bauchmuskeln', sets: 3, reps: 16, unit: 'Tipps', tip: 'Hüfte ruhig halten, kein Schaukeln.' },
+          { id: 'abs-3', name: 'Hollow Body Hold', target: 'Gesamte vordere Bauchwand', sets: 3, reps: 30, unit: 'Sek.', tip: 'Lendenwirbelsäule in den Boden pressen.' },
+          { id: 'abs-4', name: 'Fahrrad-Crunches', target: 'Schräge & gerade Bauchmuskeln', sets: 3, reps: 20, unit: 'Wdh.', tip: 'Schulterblatt eindrehen, nicht am Nacken ziehen.' },
+          { id: 'abs-5', name: 'Beinheben liegend/hängend', target: 'Untere Bauchmuskulatur', sets: 3, reps: 12, unit: 'Wdh.', tip: 'Becken am oberen Punkt leicht einrollen.' },
+          { id: 'abs-6', name: 'Side Plank', target: 'Seitliche Bauchmuskeln (Obliques)', sets: 3, reps: 30, unit: 'Sek./Seite', tip: 'Körper in gerader Linie halten.' },
+          { id: 'abs-7', name: 'Reverse Crunches', target: 'Untere gerade Bauchmuskulatur', sets: 3, reps: 15, unit: 'Wdh.', tip: 'Kontrolliert aufrollen und langsam absenken.' },
+          { id: 'abs-8', name: 'Ab-Wheel Rollout / Towel-Slide', target: 'Anti-Extension & Core-Kraft', sets: 3, reps: 10, unit: 'Wdh.', tip: 'Gesäß & Bauch fest, Hohlkreuz vermeiden.' },
+          { id: 'abs-9', name: 'Russische Drehungen', target: 'Schräge Bauchmuskeln & Rotation', sets: 3, reps: 20, unit: 'Wdh.', tip: 'Brustkorb aufrichten, aus der Taille drehen.' },
+          { id: 'abs-10', name: 'Bird-Dog', target: 'Tiefer Core & unterer Rücken', sets: 3, reps: 12, unit: 'Wdh./Seite', tip: 'Oben 2 Sekunden stabil halten.' },
+        ]
+      },
+      pushups: {
+        title: 'Liegestütz-Training (Top 10)', icon: '💪', hasWeight: false,
+        exercises: [
+          { id: 'pu-1', name: 'Klassische Liegestütze', target: 'Brust, Schulter, Trizeps, Core', sets: 3, reps: 12, unit: 'Wdh.', tip: 'Hände schulterbreit, Körper wie ein Brett.' },
+          { id: 'pu-2', name: 'Breite Liegestütze', target: 'Äußere Brustmuskulatur', sets: 3, reps: 10, unit: 'Wdh.', tip: 'Hände weiter als schulterbreit.' },
+          { id: 'pu-3', name: 'Enge / Diamant-Liegestütze', target: 'Trizeps & innere Brust', sets: 3, reps: 10, unit: 'Wdh.', tip: 'Ellenbogen eng am Körper führen.' },
+          { id: 'pu-4', name: 'Erhöhte Liegestütze (Incline)', target: 'Untere Brust & gelenkschonend', sets: 3, reps: 15, unit: 'Wdh.', tip: 'Hände auf Bank/Kante, volle Amplitude.' },
+          { id: 'pu-5', name: 'Tiefe Füße-hoch-Liegestütze (Decline)', target: 'Obere Brust & vordere Schulter', sets: 3, reps: 10, unit: 'Wdh.', tip: 'Füße erhöht ablegen, Rumpf fest.' },
+          { id: 'pu-6', name: 'Archer-Liegestütze', target: 'Einseitige Brust- & Trizepskraft', sets: 3, reps: 8, unit: 'Wdh./Seite', tip: 'Ein Arm arbeitet, der andere streckt seitlich.' },
+          { id: 'pu-7', name: 'Pike-Liegestütze', target: 'Schultern & Trizeps', sets: 3, reps: 10, unit: 'Wdh.', tip: 'Hüfte hoch in V-Position, Kopf Richtung Boden.' },
+          { id: 'pu-8', name: 'Liegestütze mit Schulter-Tippen', target: 'Brust, Core & Anti-Rotation', sets: 3, reps: 12, unit: 'Wdh.', tip: 'Nach jeder Wdh. abwechselnd Gegenschulter tippen.' },
+          { id: 'pu-9', name: 'Explosiv- / Klatsch-Liegestütze', target: 'Schnellkraft Brust & Trizeps', sets: 3, reps: 6, unit: 'Wdh.', tip: 'Explosiv abdrücken, weich landen.' },
+          { id: 'pu-10', name: 'Langsame Exzentrische Liegestütze', target: 'Muskelaufbau (3–4 Sek. abwärts)', sets: 3, reps: 8, unit: 'Wdh.', tip: '3–4 Sekunden absenken, zügig hochdrücken.' },
+        ]
+      },
+      kettlebell: {
+        title: 'Kettlebell Arme & Oberkörper (Top 10)', icon: '🏋️‍♂️', hasWeight: true,
+        exercises: [
+          { id: 'kb-1', name: 'Kettlebell-Überkopfdrücken (Strict Press)', target: 'Schultern & Trizeps', sets: 3, reps: 10, unit: 'Wdh./Arm', weightKg: 12, tip: 'Rumpf & Gesäß fest, kein Hohlkreuz.' },
+          { id: 'kb-2', name: 'Einarmiges Kettlebell-Rudern', target: 'Latissimus, Rücken & Bizeps', sets: 3, reps: 12, unit: 'Wdh./Arm', weightKg: 16, tip: 'Kugel Richtung Hüfte ziehen.' },
+          { id: 'kb-3', name: 'Kettlebell Floor Press', target: 'Brust & Trizeps', sets: 3, reps: 12, unit: 'Wdh./Arm', weightKg: 12, tip: 'Oberarm kurz am Boden absetzen.' },
+          { id: 'kb-4', name: 'Kettlebell-Bizepscurls', target: 'Bizeps & Unterarme', sets: 3, reps: 12, unit: 'Wdh.', weightKg: 10, tip: 'Ohne Schwung sauber beugen.' },
+          { id: 'kb-5', name: 'Kettlebell-Trizepsstrecken überkopf', target: 'Trizeps (langer Kopf)', sets: 3, reps: 12, unit: 'Wdh.', weightKg: 10, tip: 'Ellenbogen zeigen nach vorne.' },
+          { id: 'kb-6', name: 'Kettlebell-Halo', target: 'Schulterstabilität & Core', sets: 3, reps: 10, unit: 'Wdh./Richt.', weightKg: 10, tip: 'Kugel eng um den Kopf führen.' },
+          { id: 'kb-7', name: 'Kettlebell High Pull', target: 'Nacken, Schultern & oberer Rücken', sets: 3, reps: 12, unit: 'Wdh.', weightKg: 12, tip: 'Ellenbogen führen nach außen oben.' },
+          { id: 'kb-8', name: 'Kettlebell-Shrugs', target: 'Trapezmuskel & Griffkraft', sets: 3, reps: 15, unit: 'Wdh.', weightKg: 16, tip: 'Schultern gerade hochziehen, kurz halten.' },
+          { id: 'kb-9', name: 'Kettlebell-Seitheben', target: 'Seitliche Schulter', sets: 3, reps: 12, unit: 'Wdh./Arm', weightKg: 6, tip: 'Kontrolliert heben und senken.' },
+          { id: 'kb-10', name: 'Turkish Get-Up (Halb-/Oberkörper-Fokus)', target: 'Ganzkörper-Stabilität & Schultern', sets: 3, reps: 4, unit: 'Wdh./Seite', weightKg: 10, tip: 'Blick stets zur Kettlebell, Arm gestreckt.' },
+        ]
+      }
+    };
+
+    /* =========================================================================
+       5. 8-WOCHEN-PLAN (32 EINHEITEN)
+       ========================================================================= */
+    const PLAN_ROTATION = [
+      { sub: 'Training A (Ganzkörper / Brust & Lat)', ids: ['ex-1','ex-32','ex-2','ex-34','ex-4','ex-36','ex-42','ex-94','ex-106'] },
+      { sub: 'Training B (Schultern, Rückseite & Arme)', ids: ['ex-7','ex-60','ex-8','ex-62','ex-66','ex-81','ex-9','ex-110'] },
+      { sub: 'Training C (Einarmig / Rudern / Core)', ids: ['ex-2','ex-33','ex-5','ex-35','ex-53','ex-45','ex-92','ex-107'] },
+      { sub: 'Training D (Schultern / Arme / Beine)', ids: ['ex-6','ex-61','ex-8','ex-68','ex-14','ex-81','ex-9','ex-110'] },
+    ];
+    const EIGHT_WEEK_PLAN = Array.from({ length: 32 }, (_, i) => {
+      const num = i + 1, week = Math.floor(i / 4) + 1, r = PLAN_ROTATION[i % 4];
+      const restSec = week === 1 ? 45 : 60;
+      const scheme = week === 1 ? '2–3 × 15 Wdh.' : week <= 4 ? '4 × 12 Wdh.' : week <= 6 ? '5 × 8 Wdh.' : week === 7 ? '10 / 15 / 20 Wdh.' : 'Pyramide 15-10-8-6-15';
+      return { num, week, title: `Woche ${week} – Training #${num}`, subtitle: r.sub, restSec, hasSupersets: num >= 16, scheme, exerciseIds: r.ids };
+    });
+
+    /* =========================================================================
+       6. INDEXEDDB FOTO-SPEICHER (bioforce_photos_db)
+       ========================================================================= */
+    let photoDbPromise = null;
+    function openPhotoDB() {
+      if (photoDbPromise) return photoDbPromise;
+      photoDbPromise = new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB nicht verfügbar'));
+        const req = indexedDB.open(PHOTO_DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(PHOTO_STORE_NAME)) {
+            db.createObjectStore(PHOTO_STORE_NAME, { keyPath: 'exerciseId' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+      return photoDbPromise;
+    }
+
+    async function dbPutPhoto(exerciseId, dataUrl) {
+      const db = await openPhotoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE_NAME, 'readwrite');
+        tx.objectStore(PHOTO_STORE_NAME).put({ exerciseId, dataUrl, updatedAt: Date.now() });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function dbDeletePhoto(exerciseId) {
+      const db = await openPhotoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE_NAME, 'readwrite');
+        tx.objectStore(PHOTO_STORE_NAME).delete(exerciseId);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function dbGetPhoto(exerciseId) {
+      try {
+        const db = await openPhotoDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(PHOTO_STORE_NAME, 'readonly');
+          const req = tx.objectStore(PHOTO_STORE_NAME).get(exerciseId);
+          req.onsuccess = (e) => resolve(e.target.result ? e.target.result.dataUrl : null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) { return null; }
+    }
+
+    async function dbLoadAllPhotos() {
+      const db = await openPhotoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE_NAME, 'readonly');
+        const req = tx.objectStore(PHOTO_STORE_NAME).getAll();
+        req.onsuccess = (e) => {
+          const map = {};
+          (e.target.result || []).forEach((item) => {
+            if (item && item.exerciseId && item.dataUrl) map[item.exerciseId] = item.dataUrl;
+          });
+          resolve(map);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function compressImageFile(file, maxSize = 1024, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Lesefehler'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Bildfehler'));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxSize || h > maxSize) {
+              if (w >= h) { h = Math.round((h * maxSize) / w); w = maxSize; }
+              else { w = Math.round((w * maxSize) / h); h = maxSize; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({ dataUrl, approxKB: Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024)) });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function updatePhotoStatusUI() {
+      const count = Object.keys(state.photos || {}).length;
+      const el = document.getElementById('photo-storage-status');
+      if (el) el.textContent = `Gespeicherte Fotos: ${count} (IndexedDB)`;
+      const bEl = document.getElementById('backup-photo-count');
+      if (bEl) bEl.textContent = `(${count} Fotos gespeichert)`;
+    }
+
+    /* =========================================================================
+       7. APP STATE, PERSISTENZ & MIGRATION
+       ========================================================================= */
+    function createEmptySpecialtyDraft(type) {
+      return SPECIALTY_CATALOG[type].exercises.map((ex) => ({
+        id: ex.id, sets: ex.sets, reps: ex.reps, weightKg: ex.weightKg ?? 0, done: false
+      }));
+    }
+
+    function createEmptyProfile() {
+      return {
+        history: [],
+        bodyweightLogs: [],
+        lastAiExercises: [],
+        specialtyDrafts: {
+          abs: createEmptySpecialtyDraft('abs'),
+          pushups: createEmptySpecialtyDraft('pushups'),
+          kettlebell: createEmptySpecialtyDraft('kettlebell'),
+        },
+        activeWorkout: { date: getTodayISO(), title: '', notes: '', exercises: [] }
+      };
+    }
+
+    let state = {
+      activeProfile: 'christian',
+      activeTab: 'workout',
+      selectedWeek: 1,
+      bottomCatFilter: 'ALL',
+      hideZeroKg: true,
+      aiDurationMin: 30,
+      lastAiPlan: null,
+      customExercises: [],
+      deletedDefaultIds: [],
+      profiles: { christian: createEmptyProfile(), kristin: createEmptyProfile() },
+      photos: {},
+    };
+
+    function allExercises() {
+      const del = new Set(state.deletedDefaultIds || []);
+      return [...DEFAULT_EXERCISES.filter((e) => !del.has(e.id)), ...(state.customExercises || [])];
+    }
+    function findExercise(id) {
+      return allExercises().find((e) => e.id === id) || DEFAULT_EXERCISES.find((e) => e.id === id) || null;
+    }
+    function curProfile() {
+      if (!state.profiles[state.activeProfile]) state.profiles[state.activeProfile] = createEmptyProfile();
+      const p = state.profiles[state.activeProfile];
+      if (!p.activeWorkout || !Array.isArray(p.activeWorkout.exercises)) p.activeWorkout = createEmptyProfile().activeWorkout;
+      if (!Array.isArray(p.history)) p.history = [];
+      if (!Array.isArray(p.bodyweightLogs)) p.bodyweightLogs = [];
+      if (!Array.isArray(p.lastAiExercises)) p.lastAiExercises = [];
+      if (!p.specialtyDrafts) {
+        p.specialtyDrafts = {
+          abs: createEmptySpecialtyDraft('abs'),
+          pushups: createEmptySpecialtyDraft('pushups'),
+          kettlebell: createEmptySpecialtyDraft('kettlebell'),
+        };
+      }
+      return p;
+    }
+    function normalizeProfile(p) {
+      if (!p || typeof p !== 'object') return createEmptyProfile();
+      return {
+        history: Array.isArray(p.history) ? p.history : [],
+        bodyweightLogs: Array.isArray(p.bodyweightLogs) ? p.bodyweightLogs : [],
+        lastAiExercises: Array.isArray(p.lastAiExercises) ? p.lastAiExercises : [],
+        specialtyDrafts: p.specialtyDrafts && p.specialtyDrafts.abs && p.specialtyDrafts.pushups && p.specialtyDrafts.kettlebell
+          ? p.specialtyDrafts
+          : { abs: createEmptySpecialtyDraft('abs'), pushups: createEmptySpecialtyDraft('pushups'), kettlebell: createEmptySpecialtyDraft('kettlebell') },
+        activeWorkout: p.activeWorkout && Array.isArray(p.activeWorkout.exercises)
+          ? p.activeWorkout
+          : createEmptyProfile().activeWorkout,
+      };
+    }
+
+    function normalizeAllData(targetState) {
+      let renamed = 0;
+      const byName = new Map();
+      allExercises().forEach((e) => byName.set(e.name.toLowerCase(), e));
+      ['christian', 'kristin'].forEach((pid) => {
+        const p = targetState.profiles[pid];
+        if (!p) return;
+        (p.history || []).forEach((wk) => {
+          (wk.sets || []).forEach((s) => {
+            const orig = s.exerciseName || '';
+            const norm = normalizeExerciseName(orig);
+            if (norm !== orig) { s.exerciseName = norm; renamed++; }
+            const match = byName.get(norm.toLowerCase());
+            if (match && s.exerciseId !== match.id) s.exerciseId = match.id;
+          });
+        });
+      });
+      return renamed;
+    }
+
+    async function loadAndMigrateStore() {
+      let loaded = null;
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (e) {}
+
+      if (!loaded || !loaded.profiles) {
+        for (const oldKey of LEGACY_KEYS) {
+          try {
+            const oldRaw = localStorage.getItem(oldKey);
+            if (!oldRaw) continue;
+            const parsed = JSON.parse(oldRaw);
+            if (parsed && parsed.profiles) {
+              loaded = parsed;
+              showToast(`Daten aus „${oldKey}“ übernommen!`, 'success');
+              break;
+            }
+          } catch (e) {}
+        }
+      }
+
+      if (loaded && loaded.profiles) {
+        state.activeProfile = loaded.activeProfile === 'kristin' ? 'kristin' : 'christian';
+        state.activeTab = loaded.activeTab || 'workout';
+        state.hideZeroKg = loaded.hideZeroKg !== false;
+        state.customExercises = Array.isArray(loaded.customExercises) ? loaded.customExercises : [];
+        state.deletedDefaultIds = Array.isArray(loaded.deletedDefaultIds) ? loaded.deletedDefaultIds : [];
+        state.profiles = {
+          christian: normalizeProfile(loaded.profiles.christian),
+          kristin: normalizeProfile(loaded.profiles.kristin),
+        };
+      }
+
+      try { state.photos = await dbLoadAllPhotos(); } catch (e) { state.photos = {}; }
+      normalizeAllData(state);
+      saveStore(true);
+    }
+
+    function saveStore(makeBackup = false) {
+      const payload = {
+        version: 'v4.6 DE',
+        updatedAt: new Date().toISOString(),
+        activeProfile: state.activeProfile,
+        activeTab: state.activeTab,
+        hideZeroKg: state.hideZeroKg,
+        customExercises: state.customExercises,
+        deletedDefaultIds: state.deletedDefaultIds,
+        profiles: state.profiles,
+      };
+      try {
+        const str = JSON.stringify(payload);
+        localStorage.setItem(STORE_KEY, str);
+        if (makeBackup) localStorage.setItem(BACKUP_KEY, str);
+      } catch (e) {
+        showToast('Speicher voll – bitte JSON-Backup exportieren!', 'error');
+      }
+    }
+
+    /* =========================================================================
+       8. MODALS, TOAST, PROFIL, NAVIGATION & PAUSEN-TIMER
+       ========================================================================= */
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('is-open');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('is-open');
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, desc, okLabel, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-desc').textContent = desc;
+      document.getElementById('confirm-modal-ok-btn').textContent = okLabel || 'Löschen';
+      confirmCallback = onConfirm;
+      openModal('confirm-modal');
+    }
+    function closeConfirmModal() {
+      confirmCallback = null;
+      closeModal('confirm-modal');
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      if (!c) return;
+      const el = document.createElement('div');
+      const cls = type === 'success' ? 'bg-emerald-950/95 border-emerald-500/70 text-emerald-100'
+        : type === 'error' ? 'bg-rose-950/95 border-rose-500/70 text-rose-100'
+        : 'bg-surface-800 border-surface-600 text-white';
+      el.className = `px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-xl pointer-events-auto transition-all ${cls}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2500);
+    }
+
+    function switchProfile(p) {
+      state.activeProfile = p === 'kristin' ? 'kristin' : 'christian';
+      document.body.classList.toggle('profile-kristin', state.activeProfile === 'kristin');
+
+      const bC = document.getElementById('profile-btn-christian');
+      const bK = document.getElementById('profile-btn-kristin');
+      if (bC && bK) {
+        bC.className = state.activeProfile === 'christian'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-christian-500 text-white flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white flex items-center gap-1.5';
+        bK.className = state.activeProfile === 'kristin'
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-kristin-500 text-white flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white flex items-center gap-1.5';
+      }
+
+      const lbl = state.activeProfile === 'christian' ? 'Christian' : 'Kristin';
+      document.querySelectorAll('.profile-inline-name').forEach((el) => { el.textContent = lbl; });
+
+      hiddenLines.clear();
+      saveStore();
+      renderAll();
+    }
+
+    function switchTab(tabId) {
+      try {
+        const target = tabId || 'workout';
+        state.activeTab = target;
+        document.querySelectorAll('.tab-content').forEach((el) => {
+          el.classList.toggle('hidden', el.id !== `tab-${target}`);
+        });
+        document.querySelectorAll('#main-tabs-nav button[data-tab]').forEach((b) => {
+          const active = b.dataset.tab === target;
+          b.classList.toggle('accent-border', active);
+          b.classList.toggle('border-transparent', !active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('text-slate-400', !active);
+        });
+        saveStore();
+
+        if (target === 'workout') { renderActiveWorkout(); renderBottomCategoryControls(); }
+        else if (target === 'plan') renderPlan();
+        else if (target === 'abs' || target === 'pushups' || target === 'kettlebell') renderSpecialtyTab(target);
+        else if (target === 'exercises') renderExerciseLibrary();
+        else if (target === 'progress') renderProgress();
+        else if (target === 'history') renderHistory();
+        else if (target === 'data') { renderConversionTable(); updatePhotoStatusUI(); }
+      } catch (err) {
+        console.error('switchTab Fehler:', err);
+        showToast('Tab-Fehler abgefangen.', 'error');
+      }
+    }
+
+    let timer = { rem: 60, total: 60, running: false, id: null };
+    function updateTimerUI() {
+      const m = String(Math.floor(timer.rem / 60)).padStart(2, '0');
+      const s = String(timer.rem % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+      document.getElementById('timer-toggle-btn').textContent = timer.running ? 'Pause' : 'Start';
+    }
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; g.gain.value = 0.12;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); setTimeout(() => { o.stop(); ctx.close(); }, 250);
+      } catch (e) {}
+    }
+    function startPresetTimer(sec) {
+      clearInterval(timer.id);
+      timer.total = sec; timer.rem = sec; timer.running = true;
+      updateTimerUI();
+      timer.id = setInterval(() => {
+        timer.rem -= 1;
+        if (timer.rem <= 0) {
+          timer.rem = 0; timer.running = false; clearInterval(timer.id);
+          playBeep(); showToast('Pause beendet – nächster Satz!', 'success');
+        }
+        updateTimerUI();
+      }, 1000);
+    }
+    function toggleRestTimer() {
+      if (timer.running) { timer.running = false; clearInterval(timer.id); updateTimerUI(); }
+      else startPresetTimer(timer.rem > 0 ? timer.rem : timer.total);
+    }
+    function resetRestTimer() {
+      timer.running = false; clearInterval(timer.id); timer.rem = timer.total; updateTimerUI();
+    }
+
+    /* =========================================================================
+       9. VOLLBILD FOTO-ZOOM-LIGHTBOX & SVG-GRAFIK
+       ========================================================================= */
+    let lb = { scale: 1, x: 0, y: 0, dragging: false, startX: 0, startY: 0, lastTap: 0 };
+
+    function updateLightboxTransform(smooth = false) {
+      const img = document.getElementById('lightbox-img');
+      const lbl = document.getElementById('lightbox-zoom-label');
+      if (!img) return;
+      img.style.transition = smooth ? 'transform 0.15s ease-out' : 'none';
+      img.style.transform = `translate(${lb.x}px, ${lb.y}px) scale(${lb.scale})`;
+      if (lbl) lbl.textContent = `${Math.round(lb.scale * 100)}%`;
+    }
+
+    async function openPhotoLightbox(exId) {
+      let src = state.photos[exId];
+      if (!src) {
+        src = await dbGetPhoto(exId);
+        if (src) state.photos[exId] = src;
+      }
+      if (!src) return;
+      const ex = findExercise(exId);
+      document.getElementById('lightbox-title').textContent = ex ? `${ex.num ? '#' + ex.num + ' ' : ''}${ex.name}` : 'Übungsfoto';
+      document.getElementById('lightbox-img').src = src;
+      lb.scale = 1; lb.x = 0; lb.y = 0; lb.dragging = false;
+      updateLightboxTransform(false);
+      openModal('photo-lightbox');
+    }
+
+    function closePhotoLightbox() {
+      lb.dragging = false;
+      closeModal('photo-lightbox');
+    }
+
+    function onLightboxBackdropClick(ev) {
+      if (ev.target.id === 'photo-lightbox' || ev.target.id === 'lightbox-stage') closePhotoLightbox();
+    }
+
+    function adjustLightboxZoom(delta) {
+      lb.scale = Math.min(4, Math.max(1, Math.round((lb.scale + delta) * 10) / 10));
+      if (lb.scale === 1) { lb.x = 0; lb.y = 0; }
+      updateLightboxTransform(true);
+    }
+
+    function resetLightboxZoom() {
+      lb.scale = 1; lb.x = 0; lb.y = 0;
+      updateLightboxTransform(true);
+    }
+
+    function initLightboxEvents() {
+      const stage = document.getElementById('lightbox-stage');
+      const img = document.getElementById('lightbox-img');
+      if (!stage || !img) return;
+
+      img.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        if (lb.scale > 1) resetLightboxZoom();
+        else { lb.scale = 2; lb.x = 0; lb.y = 0; updateLightboxTransform(true); }
+      });
+
+      stage.addEventListener('pointerdown', (e) => {
+        const now = Date.now();
+        if (e.target === img && now - lb.lastTap < 280) {
+          lb.lastTap = 0;
+          if (lb.scale > 1) resetLightboxZoom();
+          else { lb.scale = 2; lb.x = 0; lb.y = 0; updateLightboxTransform(true); }
+          return;
+        }
+        lb.lastTap = now;
+        if (lb.scale <= 1) return;
+        lb.dragging = true;
+        lb.startX = e.clientX - lb.x;
+        lb.startY = e.clientY - lb.y;
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!lb.dragging || lb.scale <= 1) return;
+        lb.x = e.clientX - lb.startX;
+        lb.y = e.clientY - lb.startY;
+        updateLightboxTransform(false);
+      });
+
+      stage.addEventListener('pointerup', (e) => {
+        if (!lb.dragging) return;
+        lb.dragging = false;
+        try { stage.releasePointerCapture(e.pointerId); } catch (err) {}
+      });
+      stage.addEventListener('pointercancel', () => { lb.dragging = false; });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closePhotoLightbox();
+      });
+    }
+
+    function getBioForceSVG(zone) {
+      const a = '#f97316', m = '#334155';
+      const topC = zone === 'top' ? a : m, midC = zone === 'mid' ? a : m, lowC = zone === 'low' ? a : m, legC = zone === 'leg' ? a : m;
+      const lbl = zone === 'top' ? 'TURM OBEN' : zone === 'mid' ? 'QUERBALKEN' : zone === 'leg' ? 'BEINSTRECKER' : 'BASIS';
+      return `<svg viewBox="0 0 100 100" class="w-full h-full p-1" xmlns="http://www.w3.org/2000/svg">
+        <line x1="16" y1="86" x2="84" y2="86" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+        <line x1="48" y1="86" x2="48" y2="14" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+        <path d="M48 16 Q62 12 72 22" fill="none" stroke="${topC}" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="68" cy="20" r="4.5" fill="${topC}"/>
+        <line x1="22" y1="43" x2="74" y2="43" stroke="${midC}" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="24" cy="43" r="4.5" fill="${midC}"/><circle cx="72" cy="43" r="4.5" fill="${midC}"/>
+        <line x1="50" y1="47" x2="54" y2="65" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+        <line x1="54" y1="65" x2="72" y2="65" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+        <line x1="72" y1="65" x2="72" y2="81" stroke="${legC}" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="28" cy="84" r="4.5" fill="${lowC}"/><circle cx="64" cy="84" r="4.5" fill="${lowC}"/>
+        <text x="50" y="97" text-anchor="middle" fill="${a}" font-size="7.2" font-weight="800" font-family="Inter, sans-serif">${lbl}</text>
+      </svg>`;
+    }
+
+    function renderVisual(ex) {
+      if (state.photos[ex.id]) {
+        return `<div class="relative w-full h-full">
+          <img src="${state.photos[ex.id]}" alt="${esc(ex.name)}" class="w-full h-full object-cover" />
+          <span style="pointer-events:none;" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 border border-white/20 text-[9px] font-bold text-white leading-none">🔍 Zoom</span>
+        </div>`;
+      }
+      return getBioForceSVG(ex.zone);
+    }
+
+    function onVisualClick(exId) {
+      if (state.photos[exId]) openPhotoLightbox(exId);
+      else triggerPhotoUpload(exId);
+    }
+
+    let pendingPhotoExId = null;
+    function triggerPhotoUpload(exId) {
+      pendingPhotoExId = exId;
+      document.getElementById('global-photo-input').click();
+    }
+
+    async function handleExercisePhotoSelected(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file || !pendingPhotoExId) return;
+      const targetId = pendingPhotoExId;
+      pendingPhotoExId = null;
+      ev.target.value = '';
+      try {
+        showToast('Foto wird komprimiert (max. 1024 px)...', 'info');
+        const { dataUrl, approxKB } = await compressImageFile(file, 1024, 0.78);
+        await dbPutPhoto(targetId, dataUrl);
+        state.photos[targetId] = dataUrl;
+        updatePhotoStatusUI();
+        renderActiveWorkout();
+        renderExerciseLibrary();
+        showToast(`Foto gespeichert (${approxKB} KB)`, 'success');
+      } catch (err) {
+        showToast('Foto konnte nicht gespeichert werden.', 'error');
+      }
+    }
+
+    function deleteExercisePhoto(exId) {
+      const ex = findExercise(exId);
+      openConfirmModal('Foto löschen?', `Foto für „${ex ? ex.name : exId}“ aus IndexedDB entfernen?`, '✕ Foto löschen', async () => {
+        try {
+          await dbDeletePhoto(exId);
+          delete state.photos[exId];
+          updatePhotoStatusUI();
+          renderActiveWorkout();
+          renderExerciseLibrary();
+          showToast('Foto gelöscht.', 'info');
+        } catch (err) {
+          showToast('Fehler beim Löschen.', 'error');
+        }
+      });
+    }
+
+    /* =========================================================================
+       10. TAB 1: LIVE-TRAINING & BESTWERT-VORBELEGUNG
+       ========================================================================= */
+    function getBestSetFromHistory(exId) {
+      const ex = findExercise(exId);
+      const normTarget = ex ? normalizeExerciseName(ex.name).toLowerCase() : '';
+      let best = null;
+      (curProfile().history || []).forEach((wk) => {
+        (wk.sets || []).forEach((s) => {
+          const matchId = s.exerciseId === exId;
+          const matchName = normTarget && normalizeExerciseName(s.exerciseName || '').toLowerCase() === normTarget;
+          if (!matchId && !matchName) return;
+          const lbs = Number(s.lbs) || (s.kg ? kgToLbsRounded(s.kg) : 0);
+          const kg = Number(s.kg) || lbsToKg(lbs);
+          const reps = Number(s.reps) || 12;
+          if (!best || lbs > best.lbs || (lbs === best.lbs && reps > best.reps)) {
+            best = { lbs, kg, reps, date: wk.date };
+          }
+        });
+      });
+      return best;
+    }
+
+    function syncWorkoutMeta() {
+      const aw = curProfile().activeWorkout;
+      document.getElementById('session-date').value = aw.date || getTodayISO();
+      document.getElementById('session-title').value = aw.title || '';
+      document.getElementById('session-notes').value = aw.notes || '';
+    }
+    function updateSessionMeta() {
+      const aw = curProfile().activeWorkout;
+      aw.date = document.getElementById('session-date').value || getTodayISO();
+      aw.title = document.getElementById('session-title').value;
+      aw.notes = document.getElementById('session-notes').value;
+      saveStore();
+    }
+
+    function addExerciseToWorkoutById(exId, shouldScroll = false) {
+      const aw = curProfile().activeWorkout;
+      const ex = findExercise(exId);
+      const best = getBestSetFromHistory(exId);
+      const startLbs = best ? best.lbs : 30;
+      const startReps = best ? best.reps : (ex?.defaultReps || 12);
+      const setsCount = ex?.defaultSets && ex.isCustom ? ex.defaultSets : 1;
+
+      aw.exercises.push({
+        exerciseId: exId,
+        sets: Array.from({ length: setsCount }, () => ({ id: uid(), lbs: startLbs, reps: startReps, done: false }))
+      });
+      saveStore();
+      renderActiveWorkout();
+      showToast(best ? `Hinzugefügt (Bestwert: ${fmtNum(best.lbs, 1)} lbs)` : 'Übung hinzugefügt.', 'success');
+
+      if (shouldScroll) {
+        setTimeout(() => {
+          const cards = document.querySelectorAll('#active-exercises-container > div');
+          if (cards.length) cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 60);
+      }
+    }
+
+    function renderBottomCategoryControls() {
+      const cats = [
+        { id: 'ALL', label: 'Alle' },
+        { id: 'Arme', label: 'Arme' },
+        { id: 'Beine', label: 'Beine' },
+        { id: 'Brust & Rücken', label: 'Brust & Rücken' },
+        { id: 'Schultern', label: 'Schultern' },
+        { id: 'Bauch & unterer Rücken', label: 'Bauch & Rücken' },
+        { id: 'CUSTOM', label: 'Eigene' },
+      ];
+      const chipsEl = document.getElementById('workout-bottom-cat-chips');
+      if (chipsEl) {
+        chipsEl.innerHTML = cats.map((c) => {
+          const active = state.bottomCatFilter === c.id;
+          return `<button type="button" onclick="onBottomCategoryChange('${c.id}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition cursor-pointer ${active ? 'accent-bg text-white border-transparent' : 'bg-surface-850 text-slate-300 border-surface-700 hover:border-slate-500'}">${c.label}</button>`;
+        }).join('');
+      }
+      const catSel = document.getElementById('workout-bottom-cat-select');
+      if (catSel) catSel.value = state.bottomCatFilter;
+
+      const exSel = document.getElementById('workout-bottom-ex-select');
+      if (exSel) {
+        const list = allExercises().filter((e) =>
+          state.bottomCatFilter === 'ALL' ? true : (state.bottomCatFilter === 'CUSTOM' ? e.isCustom : e.muscleGroup === state.bottomCatFilter)
+        );
+        exSel.innerHTML = list.length
+          ? list.map((e) => `<option value="${e.id}">${e.num ? '#' + e.num + ' ' : ''}${esc(e.name)}</option>`).join('')
+          : `<option value="">Keine Übungen in dieser Kategorie</option>`;
+      }
+    }
+
+    function onBottomCategoryChange(cat) {
+      state.bottomCatFilter = cat;
+      renderBottomCategoryControls();
+      renderBottomSearchResults();
+    }
+
+    function addBottomSelectedExercise() {
+      const exId = document.getElementById('workout-bottom-ex-select').value;
+      if (exId) addExerciseToWorkoutById(exId, true);
+    }
+
+    function clearBottomSearch() {
+      const inp = document.getElementById('workout-bottom-search-input');
+      const res = document.getElementById('workout-bottom-search-results');
+      if (inp) inp.value = '';
+      if (res) { res.innerHTML = ''; res.classList.add('hidden'); }
+    }
+
+    function renderBottomSearchResults() {
+      const inp = document.getElementById('workout-bottom-search-input');
+      const res = document.getElementById('workout-bottom-search-results');
+      if (!inp || !res) return;
+      const q = inp.value.trim().toLowerCase();
+      if (!q) { res.innerHTML = ''; res.classList.add('hidden'); return; }
+
+      const matches = allExercises().filter((e) =>
+        (state.bottomCatFilter === 'ALL' || (state.bottomCatFilter === 'CUSTOM' ? e.isCustom : e.muscleGroup === state.bottomCatFilter)) &&
+        (e.name.toLowerCase().includes(q) || (e.muscleGroup || '').toLowerCase().includes(q) || (e.accessory || '').toLowerCase().includes(q))
+      ).slice(0, 12);
+
+      res.classList.remove('hidden');
+      if (!matches.length) {
+        res.innerHTML = `<div class="text-xs text-slate-400 px-3 py-2 bg-surface-850 rounded-xl">Keine passende Übung gefunden.</div>`;
+        return;
+      }
+      res.innerHTML = matches.map((ex) => {
+        const best = getBestSetFromHistory(ex.id);
+        return `<button type="button" onclick="clearBottomSearch(); addExerciseToWorkoutById('${ex.id}', true);" class="w-full text-left flex items-center justify-between gap-2 bg-surface-850 hover:bg-surface-800 border border-surface-700 rounded-xl px-3 py-2 transition cursor-pointer">
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-bold text-white truncate">${ex.num ? '#' + ex.num + ' ' : ''}${esc(ex.name)}</div>
+            <div class="flex flex-wrap gap-1.5 mt-0.5 text-[10px]">
+              <span class="px-1.5 py-0.5 rounded accent-soft-bg accent-text font-semibold">${esc(ex.muscleGroup)}</span>
+              <span class="text-tnt-400">${esc(ex.accessory)}</span>
+              ${best ? `<span class="text-emerald-400 font-semibold">Bestwert: ${fmtNum(best.lbs, 1)} lbs</span>` : ''}
+            </div>
+          </div>
+          <span class="text-xs font-extrabold accent-text shrink-0">+ Hinzufügen</span>
+        </button>`;
+      }).join('');
+    }
+
+    function removeExerciseFromWorkout(exIdx) {
+      const blk = curProfile().activeWorkout.exercises[exIdx];
+      if (!blk) return;
+      const ex = findExercise(blk.exerciseId);
+      openConfirmModal('Übung entfernen?', `„${ex ? ex.name : blk.exerciseId}“ aus dem aktuellen Training entfernen?`, 'Entfernen', () => {
+        curProfile().activeWorkout.exercises.splice(exIdx, 1);
+        saveStore(); renderActiveWorkout(); showToast('Übung entfernt.', 'info');
+      });
+    }
+    function addSetToExercise(exIdx) {
+      const blk = curProfile().activeWorkout.exercises[exIdx];
+      if (!blk) return;
+      const prev = blk.sets[blk.sets.length - 1];
+      const best = getBestSetFromHistory(blk.exerciseId);
+      blk.sets.push({ id: uid(), lbs: prev ? prev.lbs : (best ? best.lbs : 30), reps: prev ? prev.reps : (best ? best.reps : 12), done: false });
+      saveStore(); renderActiveWorkout();
+    }
+    function removeSetFromExercise(exIdx, setIdx) {
+      curProfile().activeWorkout.exercises[exIdx]?.sets.splice(setIdx, 1);
+      saveStore(); renderActiveWorkout();
+    }
+    function changeSetLbs(exIdx, setIdx, delta) {
+      const s = curProfile().activeWorkout.exercises[exIdx]?.sets[setIdx];
+      if (!s) return;
+      s.lbs = Math.max(0, Math.round(((parseFloat(s.lbs) || 0) + delta) * 10) / 10);
+      saveStore(); renderActiveWorkout();
+    }
+    function setSetLbsDirect(exIdx, setIdx, val) {
+      const s = curProfile().activeWorkout.exercises[exIdx]?.sets[setIdx];
+      if (!s) return;
+      s.lbs = Math.max(0, parseFloat(val) || 0);
+      saveStore();
+      const kgEl = document.getElementById(`kg-${exIdx}-${setIdx}`);
+      if (kgEl) kgEl.textContent = `${fmtNum(lbsToKg(s.lbs), 1)} kg`;
+    }
+    function changeSetReps(exIdx, setIdx, delta) {
+      const s = curProfile().activeWorkout.exercises[exIdx]?.sets[setIdx];
+      if (!s) return;
+      s.reps = Math.max(1, (parseInt(s.reps, 10) || 0) + delta);
+      saveStore(); renderActiveWorkout();
+    }
+    function setSetRepsDirect(exIdx, setIdx, val) {
+      const s = curProfile().activeWorkout.exercises[exIdx]?.sets[setIdx];
+      if (!s) return;
+      s.reps = Math.max(1, parseInt(val, 10) || 1);
+      saveStore();
+    }
+    function toggleSetDone(exIdx, setIdx) {
+      const s = curProfile().activeWorkout.exercises[exIdx]?.sets[setIdx];
+      if (!s) return;
+      s.done = !s.done;
+      saveStore(); renderActiveWorkout();
+      if (s.done && document.getElementById('auto-timer-checkbox')?.checked) startPresetTimer(timer.total || 60);
+    }
+
+    function renderActiveWorkout() {
+      const aw = curProfile().activeWorkout;
+      const container = document.getElementById('active-exercises-container');
+      const totalSets = aw.exercises.reduce((sum, e) => sum + e.sets.length, 0);
+      const doneSets = aw.exercises.reduce((sum, e) => sum + e.sets.filter((s) => s.done).length, 0);
+      document.getElementById('workout-summary-inline').textContent = `${aw.exercises.length} Übungen • ${doneSets}/${totalSets} Sätze erledigt`;
+      document.getElementById('workout-summary-bottom').textContent = `Bereit zum Speichern — ${totalSets} Sätze erfasst (${doneSets} abgehakt).`;
+
+      if (!aw.exercises.length) {
+        container.innerHTML = `<div class="bg-surface-900 border border-dashed border-surface-700 rounded-2xl p-8 text-center space-y-2">
+          <p class="text-sm font-bold text-white">Noch keine Übungen im Live-Training</p>
+          <p class="text-xs text-slate-400">Füge unten eine Übung per Kategorie oder Suche hinzu, nutze den <strong>KI-Plan</strong> oder starte eine Einheit im <strong>8-Wochen-Plan</strong>.</p>
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = aw.exercises.map((blk, exIdx) => {
+        const ex = findExercise(blk.exerciseId) || { id: blk.exerciseId, name: blk.exerciseId, zone: 'mid', muscleGroup: '', seat: '', legExt: '', accessory: '', pulley: '' };
+        const hasPhoto = !!state.photos[ex.id];
+        const best = getBestSetFromHistory(ex.id);
+
+        return `<div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div class="flex items-start gap-3">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl bg-surface-950 border border-surface-700 overflow-hidden cursor-pointer" onclick="onVisualClick('${ex.id}')" title="${hasPhoto ? 'Tippen zum Zoomen' : 'Foto hochladen'}">${renderVisual(ex)}</div>
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-white leading-tight">${ex.num ? '#' + ex.num + ' ' : ''}${esc(ex.name)}</h3>
+                  <p class="text-[11px] text-slate-400">${esc(ex.pulley)} • Sitz: ${esc(ex.seat)} • Beinteil: ${esc(ex.legExt)} • ${esc(ex.accessory)}</p>
+                </div>
+                <button type="button" onclick="removeExerciseFromWorkout(${exIdx})" class="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 text-rose-300 text-xs font-bold cursor-pointer shrink-0">✕</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${best ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-bold text-emerald-300">Bestwert: ${fmtNum(best.lbs, 1)} lbs / ${fmtNum(best.kg, 1)} kg × ${best.reps} Wdh.</span>` : ''}
+                <button type="button" onclick="triggerPhotoUpload('${ex.id}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-surface-800 hover:bg-surface-700 border border-surface-700 text-slate-200 cursor-pointer">📷 ${hasPhoto ? 'Ändern' : 'Foto'}</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            ${blk.sets.map((s, sIdx) => `
+              <div class="rounded-xl p-2.5 border transition ${s.done ? 'bg-emerald-950/25 border-emerald-600/50' : 'bg-surface-850 border-surface-700/80'} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-slate-300">Satz ${sIdx + 1}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleSetDone(${exIdx}, ${sIdx})" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition ${s.done ? 'bg-emerald-600 text-white' : 'bg-surface-800 hover:bg-surface-700 border border-surface-600 text-slate-200'}">${s.done ? '✓ Erledigt' : 'Abhaken'}</button>
+                    <button type="button" onclick="removeSetFromExercise(${exIdx}, ${sIdx})" class="px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-400 cursor-pointer">✕</button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="changeSetLbs(${exIdx}, ${sIdx}, -5)" class="px-2 py-1.5 rounded-lg bg-surface-900 hover:bg-surface-700 border border-surface-700 text-[11px] font-bold text-slate-300 cursor-pointer">−5</button>
+                  <button type="button" onclick="changeSetLbs(${exIdx}, ${sIdx}, -2.5)" class="px-2 py-1.5 rounded-lg bg-surface-900 hover:bg-surface-700 border border-surface-700 text-[11px] font-extrabold text-tnt-400 cursor-pointer">−2,5</button>
+                  <div class="flex items-center">
+                    <input type="number" step="0.5" min="0" value="${s.lbs}" oninput="setSetLbsDirect(${exIdx}, ${sIdx}, this.value)" class="w-16 bg-surface-950 border border-surface-600 rounded-lg py-1.5 text-center text-sm font-extrabold text-white tabular-nums" />
+                    <span class="ml-1 text-[11px] font-bold text-slate-400">lbs</span>
+                  </div>
+                  <button type="button" onclick="changeSetLbs(${exIdx}, ${sIdx}, 2.5)" class="px-2 py-1.5 rounded-lg bg-surface-900 hover:bg-surface-700 border border-surface-700 text-[11px] font-extrabold text-tnt-400 cursor-pointer">+2,5</button>
+                  <button type="button" onclick="changeSetLbs(${exIdx}, ${sIdx}, 5)" class="px-2 py-1.5 rounded-lg bg-surface-900 hover:bg-surface-700 border border-surface-700 text-[11px] font-bold text-slate-300 cursor-pointer">+5</button>
+                  <span id="kg-${exIdx}-${sIdx}" class="ml-auto px-2 py-1 rounded-lg bg-tnt-500/15 border border-tnt-500/30 text-[11px] font-extrabold text-tnt-400 tabular-nums">${fmtNum(lbsToKg(s.lbs), 1)} kg</span>
+                </div>
+                <div class="flex items-center gap-1.5 pt-1 border-t border-surface-800/80">
+                  <span class="text-[11px] font-semibold text-slate-400 mr-1">Wdh.:</span>
+                  <button type="button" onclick="changeSetReps(${exIdx}, ${sIdx}, -1)" class="w-9 h-8 rounded-lg bg-surface-900 hover:bg-surface-700 border border-surface-700 text-sm font-extrabold text-white cursor-pointer">−1</button>
+                  <input type="number" step="1" min="1" value="${s.reps}" oninput="setSetRepsDirect(${exIdx}, ${sIdx}, this.value)" class="w-16 h-8 bg-surface-950 border border-surface-600 rounded-lg text-center text-sm font-extrabold text-white tabular-nums" />
+                  <button type="button" onclick="changeSetReps(${exIdx}, ${sIdx}, 1)" class="w-9 h-8 rounded-lg bg-surface-900 hover:bg-surface-700 border border-surface-700 text-sm font-extrabold text-white cursor-pointer">+1</button>
+                </div>
+              </div>`).join('')}
+          </div>
+          <button type="button" onclick="addSetToExercise(${exIdx})" class="w-full py-2 rounded-xl text-xs font-bold bg-surface-850 hover:bg-surface-800 border border-dashed border-surface-600 text-slate-200 cursor-pointer">+ Satz hinzufügen</button>
+        </div>`;
+      }).join('');
+    }
+
+    function finishAndSaveWorkout() {
+      updateSessionMeta();
+      const p = curProfile(), aw = p.activeWorkout, flatSets = [];
+      aw.exercises.forEach((blk) => {
+        const ex = findExercise(blk.exerciseId);
+        const name = normalizeExerciseName(ex ? ex.name : blk.exerciseId);
+        blk.sets.forEach((s) => {
+          const lbs = parseFloat(s.lbs) || 0, kg = lbsToKg(lbs), reps = parseInt(s.reps, 10) || 0;
+          if (reps > 0) flatSets.push({ id: uid(), exerciseId: blk.exerciseId, exerciseName: name, lbs, kg, reps });
+        });
+      });
+      if (!flatSets.length) return showToast('Bitte zuerst mindestens einen Satz erfassen.', 'error');
+      const totalVolumeKg = Math.round(flatSets.reduce((sum, s) => sum + s.kg * s.reps, 0) * 10) / 10;
+      p.history.unshift({
+        id: 'wk-' + Date.now(), date: aw.date || getTodayISO(),
+        title: (aw.title || '').trim() || 'Bio Force Einheit',
+        notes: (aw.notes || '').trim(), sets: flatSets, totalVolumeKg
+      });
+      p.activeWorkout = createEmptyProfile().activeWorkout;
+      saveStore(true); renderAll(); showToast('Training gespeichert!', 'success'); switchTab('progress');
+    }
+
+    function discardCurrentWorkout() {
+      openConfirmModal('Training verwerfen?', 'Alle nicht gespeicherten Sätze löschen?', 'Verwerfen', () => {
+        curProfile().activeWorkout = createEmptyProfile().activeWorkout;
+        saveStore(); renderActiveWorkout(); syncWorkoutMeta(); showToast('Entwurf verworfen.', 'info');
+      });
+    }
+
+    /* =========================================================================
+       11. TAB 2: KI-PLAN (UMBAU-MINIMIERUNG + ABWECHSLUNG + GEMINI / FALLBACK)
+       ========================================================================= */
+    function selectAiDuration(min) {
+      state.aiDurationMin = min;
+      document.querySelectorAll('.ai-dur-btn').forEach((btn) => {
+        const active = parseInt(btn.dataset.min, 10) === min;
+        btn.className = active
+          ? 'ai-dur-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-violet-600 border-violet-500 text-white'
+          : 'ai-dur-btn py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer bg-surface-850 border-surface-700 text-slate-300';
+      });
+    }
+
+    function buildLocalVariedPlan(focus, durationMin) {
+      const p = curProfile();
+      const recentSet = new Set(p.lastAiExercises || []);
+      const pool = allExercises().filter((e) => {
+        if (focus === 'Ganzkörper') return true;
+        if (focus === 'Beine & Gesäß') return e.muscleGroup === 'Beine';
+        if (focus === 'Brust & Rücken') return e.muscleGroup === 'Brust & Rücken';
+        if (focus === 'Schultern') return e.muscleGroup === 'Schultern';
+        if (focus === 'Arme') return e.muscleGroup === 'Arme';
+        if (focus === 'Bauch & unterer Rücken') return e.muscleGroup === 'Bauch & unterer Rücken';
+        return true;
+      });
+
+      const fresh = fisherYatesShuffle(pool.filter((e) => !recentSet.has(e.id)));
+      const used = fisherYatesShuffle(pool.filter((e) => recentSet.has(e.id)));
+      const orderedPool = [...fresh, ...used];
+
+      const targetCount = durationMin <= 15 ? 4 : durationMin <= 30 ? 6 : durationMin <= 45 ? 8 : 10;
+      const setsPerEx = durationMin <= 15 ? 2 : 3;
+
+      const grouped = new Map();
+      orderedPool.forEach((ex) => {
+        const key = `Sitz: ${ex.seat} | Beinstrecker: ${ex.legExt} | Zubehör: ${ex.accessory}`;
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(ex);
+      });
+
+      const groupEntries = fisherYatesShuffle([...grouped.entries()]).sort((a, b) => b[1].length - a[1].length);
+      const blocks = [], selectedIds = [];
+
+      for (const [setupHint, list] of groupEntries) {
+        if (selectedIds.length >= targetCount) break;
+        const need = targetCount - selectedIds.length;
+        const pick = list.slice(0, Math.min(need, Math.max(2, Math.min(4, list.length))));
+        if (pick.length) {
+          blocks.push({
+            blockTitle: `Block ${blocks.length + 1} – ${blocks.length === 0 ? 'Start-Setup (kein Umbau)' : 'Umbau'}`,
+            setupHint,
+            exercises: pick.map((ex) => ({ exerciseId: ex.id, name: ex.name, sets: setsPerEx, reps: 12 }))
+          });
+          selectedIds.push(...pick.map((e) => e.id));
+        }
+      }
+
+      p.lastAiExercises = selectedIds;
+      saveStore();
+      return {
+        title: `${focus} (${durationMin} Min.)`,
+        note: `Umbau-optimiert in ${blocks.length} Blöcken für ${state.activeProfile === 'christian' ? 'Christian' : 'Kristin'}`,
+        blocks
+      };
+    }
+
+    async function generateAiWorkout(forceShuffle = false) {
+      const focus = document.getElementById('ai-focus-select').value;
+      const durationMin = state.aiDurationMin || 30;
+      const statusEl = document.getElementById('ai-status-text');
+      const btn = document.getElementById('ai-generate-btn');
+      btn.disabled = true; btn.classList.add('opacity-70');
+      statusEl.textContent = forceShuffle ? 'Mische neue Alternative...' : 'Erstelle umbau-optimierten Plan...';
+
+      let plan = null;
+      let usedGemini = false;
+
+      if (!forceShuffle) {
+        try {
+          const apiKey = "";
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+          const compact = fisherYatesShuffle(allExercises()).slice(0, 45).map((e) => ({ id: e.id, name: e.name, cat: e.muscleGroup, seat: e.seat, legExt: e.legExt, acc: e.accessory }));
+          const prompt = `Erstelle einen Finnlo Bio Force Trainingsplan auf Deutsch. Fokus: ${focus}, Dauer: ${durationMin} Min. Gruppiere Übungen mit identischem Setup (seat, legExt, acc) direkt hintereinander (minimaler Umbau). Vermeide diese zuletzt genutzten IDs: ${JSON.stringify(curProfile().lastAiExercises || [])}. Nutze NUR IDs aus: ${JSON.stringify(compact)}. Antworte als JSON: {"title":"...","note":"...","blocks":[{"blockTitle":"...","setupHint":"...","exercises":[{"exerciseId":"ex-32","name":"Bankdrücken","sets":3,"reps":12}]}]}`;
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            const parsed = txt ? JSON.parse(txt) : null;
+            if (parsed && Array.isArray(parsed.blocks) && parsed.blocks.length) {
+              plan = parsed;
+              usedGemini = true;
+              curProfile().lastAiExercises = parsed.blocks.flatMap((b) => (b.exercises || []).map((e) => e.exerciseId));
+              saveStore();
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!plan) plan = buildLocalVariedPlan(focus, durationMin);
+      state.lastAiPlan = plan;
+
+      const totalEx = plan.blocks.reduce((s, b) => s + (b.exercises || []).length, 0);
+      const container = document.getElementById('ai-result-container');
+      container.classList.remove('hidden');
+      container.innerHTML = `<div class="bg-surface-900 border border-violet-500/40 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-surface-800 pb-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-base font-extrabold text-white">${esc(plan.title)}</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${usedGemini ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${usedGemini ? 'Gemini KI' : 'Smart Shuffle'}</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">${esc(plan.note)} • ${totalEx} Übungen</p>
+          </div>
+          <button type="button" onclick="applyAiPlanToLiveWorkout()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shrink-0">
+            Im Live-Training starten →
+          </button>
+        </div>
+        <div class="space-y-3">
+          ${plan.blocks.map((b) => `<div class="bg-surface-850 border border-surface-700 rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm font-bold text-white">${esc(b.blockTitle)}</h4>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-tnt-500/15 text-tnt-400 border border-tnt-500/30">${esc(b.setupHint)}</span>
+            </div>
+            <div class="space-y-1">
+              ${(b.exercises || []).map((e) => `<div class="flex justify-between bg-surface-900 rounded-lg px-3 py-1.5 text-xs"><span class="font-semibold text-white">${esc(e.name)}</span><span class="text-violet-300 font-bold">${e.sets || 3}×${e.reps || 12}</span></div>`).join('')}
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>`;
+
+      btn.disabled = false; btn.classList.remove('opacity-70');
+      statusEl.textContent = `Fertig (${plan.blocks.length} Blöcke).`;
+      showToast('Neuer Trainingsplan erstellt!', 'success');
+    }
+
+    function applyAiPlanToLiveWorkout() {
+      const plan = state.lastAiPlan;
+      if (!plan) return;
+      const aw = curProfile().activeWorkout;
+      aw.date = getTodayISO(); aw.title = plan.title; aw.notes = plan.note; aw.exercises = [];
+      plan.blocks.forEach((b) => (b.exercises || []).forEach((item) => {
+        const best = getBestSetFromHistory(item.exerciseId);
+        aw.exercises.push({
+          exerciseId: item.exerciseId,
+          sets: Array.from({ length: item.sets || 3 }, () => ({ id: uid(), lbs: best ? best.lbs : 30, reps: item.reps || (best ? best.reps : 12), done: false }))
+        });
+      }));
+      saveStore(true); syncWorkoutMeta(); renderActiveWorkout(); switchTab('workout');
+      showToast('KI-Plan mit Bestwerten ins Live-Training geladen!', 'success');
+    }
+
+    /* =========================================================================
+       12. TAB 3: 8-WOCHEN-PLAN
+       ========================================================================= */
+    function renderPlan() {
+      document.getElementById('plan-week-buttons').innerHTML = Array.from({ length: 8 }, (_, i) => i + 1).map((w) =>
+        `<button type="button" onclick="state.selectedWeek=${w}; renderPlan();" class="px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${state.selectedWeek === w ? 'accent-bg text-white' : 'bg-surface-850 text-slate-300 border border-surface-700'}">W${w}</button>`
+      ).join('');
+
+      document.getElementById('plan-cards-grid').innerHTML = EIGHT_WEEK_PLAN.filter((w) => w.week === state.selectedWeek).map((wk) => `
+        <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div><h3 class="text-sm sm:text-base font-bold text-white">${wk.title}</h3><p class="text-[11px] text-slate-400">${wk.subtitle}</p></div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-tnt-500/15 text-tnt-400 border border-tnt-500/30">${wk.restSec}s Pause</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[10px]">
+              <span class="px-2 py-0.5 rounded bg-surface-850 text-slate-200 border border-surface-700">${wk.scheme}</span>
+              ${wk.hasSupersets ? `<span class="px-2 py-0.5 rounded accent-soft-bg accent-text border accent-border font-bold">SUPERSÄTZE</span>` : ''}
+            </div>
+            <ul class="text-xs text-slate-300 space-y-0.5 list-disc list-inside">${wk.exerciseIds.map((id) => `<li>${esc(findExercise(id)?.name || id)}</li>`).join('')}</ul>
+          </div>
+          <button type="button" onclick="startPlanWorkout(${wk.num})" class="w-full py-2.5 rounded-xl text-xs font-bold accent-bg accent-bg-hover text-white cursor-pointer">Im Live-Training starten</button>
+        </div>`).join('');
+    }
+
+    function startPlanWorkout(num) {
+      const wk = EIGHT_WEEK_PLAN.find((w) => w.num === num);
+      if (!wk) return;
+      const aw = curProfile().activeWorkout;
+      aw.date = getTodayISO(); aw.title = wk.title; aw.notes = `${wk.scheme} • ${wk.restSec}s Pause`;
+      aw.exercises = wk.exerciseIds.map((exId) => {
+        const best = getBestSetFromHistory(exId);
+        return { exerciseId: exId, sets: [{ id: uid(), lbs: best ? best.lbs : 30, reps: best ? best.reps : 12, done: false }] };
+      });
+      timer.total = wk.restSec; timer.rem = wk.restSec; updateTimerUI();
+      saveStore(); syncWorkoutMeta(); renderActiveWorkout(); switchTab('workout');
+      showToast(`${wk.title} geladen!`, 'success');
+    }
+
+    /* =========================================================================
+       13. TABS 4, 5, 6: BAUCH, LIEGESTÜTZE & KETTLEBELL
+       ========================================================================= */
+    function renderSpecialtyTab(type) {
+      const cfg = SPECIALTY_CATALOG[type];
+      const grid = document.getElementById(`${type}-grid`);
+      if (!cfg || !grid) return;
+
+      const p = curProfile();
+      if (!p.specialtyDrafts[type] || p.specialtyDrafts[type].length !== cfg.exercises.length) {
+        p.specialtyDrafts[type] = createEmptySpecialtyDraft(type);
+      }
+      const draft = p.specialtyDrafts[type];
+
+      grid.innerHTML = cfg.exercises.map((ex, idx) => {
+        const d = draft[idx];
+        const setsVal = d.sets || ex.sets;
+        return `<div class="bg-surface-900 border ${d.done ? 'border-emerald-500/60 bg-emerald-950/15' : 'border-surface-700/90'} rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full accent-soft-bg accent-text border accent-border">${idx + 1}. ${cfg.icon}</span>
+              <h3 class="text-sm sm:text-base font-extrabold text-white mt-1 leading-snug">${esc(ex.name)}</h3>
+              <p class="text-[11px] text-tnt-400">${esc(ex.target)}</p>
+            </div>
+            <button type="button" onclick="toggleSpecialtyDone('${type}', ${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${d.done ? 'bg-emerald-600 text-white' : 'bg-surface-800 hover:bg-surface-700 border border-surface-600 text-slate-200'}">
+              ${d.done ? '✓ Erledigt' : 'Abhaken'}
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-300 bg-surface-850 rounded-xl px-2.5 py-2 border border-surface-800">${esc(ex.tip)}</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-surface-850 border border-surface-700 rounded-xl px-2 py-1">
+              <span class="text-[10px] text-slate-400">Sätze:</span>
+              <button type="button" onclick="changeSpecialtySets('${type}', ${idx}, -1)" class="w-7 h-7 rounded-lg bg-surface-900 text-white font-bold text-xs cursor-pointer">−1</button>
+              <span class="w-6 text-center text-xs font-extrabold text-white">${setsVal}</span>
+              <button type="button" onclick="changeSpecialtySets('${type}', ${idx}, 1)" class="w-7 h-7 rounded-lg bg-surface-900 text-white font-bold text-xs cursor-pointer">+1</button>
+            </div>
+            <div class="flex items-center gap-1 bg-surface-850 border border-surface-700 rounded-xl px-2 py-1">
+              <span class="text-[10px] text-slate-400">${esc(ex.unit)}:</span>
+              <button type="button" onclick="changeSpecialtyReps('${type}', ${idx}, -1)" class="w-7 h-7 rounded-lg bg-surface-900 text-white font-bold text-xs cursor-pointer">−1</button>
+              <span class="w-8 text-center text-xs font-extrabold text-white">${d.reps}</span>
+              <button type="button" onclick="changeSpecialtyReps('${type}', ${idx}, 1)" class="w-7 h-7 rounded-lg bg-surface-900 text-white font-bold text-xs cursor-pointer">+1</button>
+            </div>
+            ${cfg.hasWeight ? `<div class="flex items-center gap-1 bg-surface-850 border border-surface-700 rounded-xl px-2 py-1">
+              <span class="text-[10px] text-slate-400">kg:</span>
+              <button type="button" onclick="changeSpecialtyWeight('${type}', ${idx}, -2)" class="w-7 h-7 rounded-lg bg-surface-900 text-tnt-400 font-bold text-xs cursor-pointer">−2</button>
+              <span class="w-8 text-center text-xs font-extrabold text-tnt-400">${fmtNum(d.weightKg, 0)}</span>
+              <button type="button" onclick="changeSpecialtyWeight('${type}', ${idx}, 2)" class="w-7 h-7 rounded-lg bg-surface-900 text-tnt-400 font-bold text-xs cursor-pointer">+2</button>
+            </div>` : ''}
+          </div>
+          <div class="pt-1 border-t border-surface-800 flex justify-end">
+            <button type="button" onclick="copySpecialtyToLiveWorkout('${type}', ${idx})" class="px-3 py-1.5 rounded-lg text-[11px] font-bold accent-soft-bg accent-text border accent-border cursor-pointer">
+              Ins Live-Training übernehmen →
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function toggleSpecialtyDone(type, idx) {
+      const d = curProfile().specialtyDrafts[type][idx];
+      d.done = !d.done;
+      saveStore(); renderSpecialtyTab(type);
+      if (d.done && document.getElementById('auto-timer-checkbox')?.checked) startPresetTimer(timer.total || 60);
+    }
+    function changeSpecialtySets(type, idx, delta) {
+      const d = curProfile().specialtyDrafts[type][idx];
+      d.sets = Math.max(1, Math.min(10, (d.sets || 3) + delta));
+      saveStore(); renderSpecialtyTab(type);
+    }
+    function changeSpecialtyReps(type, idx, delta) {
+      const d = curProfile().specialtyDrafts[type][idx];
+      d.reps = Math.max(1, (parseInt(d.reps, 10) || 1) + delta);
+      saveStore(); renderSpecialtyTab(type);
+    }
+    function changeSpecialtyWeight(type, idx, delta) {
+      const d = curProfile().specialtyDrafts[type][idx];
+      d.weightKg = Math.max(2, (parseFloat(d.weightKg) || 0) + delta);
+      saveStore(); renderSpecialtyTab(type);
+    }
+
+    function copySpecialtyToLiveWorkout(type, idx) {
+      const cfg = SPECIALTY_CATALOG[type], meta = cfg.exercises[idx], d = curProfile().specialtyDrafts[type][idx];
+      const customId = `spec-${meta.id}`;
+      if (!findExercise(customId)) {
+        state.customExercises.push({
+          id: customId, num: null, name: meta.name,
+          muscleGroup: type === 'abs' ? 'Bauch & unterer Rücken' : (type === 'pushups' ? 'Brust & Rücken' : 'Arme'),
+          zone: type === 'abs' ? 'low' : 'mid', seat: 'entfernt', legExt: 'entfernt',
+          accessory: type === 'kettlebell' ? 'Kettlebell' : 'Körpergewicht', pulley: type === 'kettlebell' ? 'Frei' : 'Matte',
+          tips: meta.tip, defaultSets: d.sets || meta.sets, defaultReps: d.reps || meta.reps, isCustom: true
+        });
+      }
+      const aw = curProfile().activeWorkout;
+      const lbs = cfg.hasWeight ? kgToLbsRounded(d.weightKg || meta.weightKg || 10) : 0;
+      aw.exercises.push({
+        exerciseId: customId,
+        sets: Array.from({ length: d.sets || meta.sets }, () => ({ id: uid(), lbs, reps: d.reps || meta.reps, done: false }))
+      });
+      saveStore(true); renderAll(); switchTab('workout');
+      showToast(`„${meta.name}“ ins Live-Training übernommen!`, 'success');
+    }
+
+    function saveSpecialtyLog(type) {
+      const cfg = SPECIALTY_CATALOG[type], p = curProfile(), draft = p.specialtyDrafts[type];
+      const doneOnly = draft.filter((d) => d.done);
+      const source = doneOnly.length ? doneOnly : draft;
+      const items = source.map((d) => {
+        const meta = cfg.exercises.find((e) => e.id === d.id);
+        return { name: meta.name, sets: d.sets || meta.sets, reps: d.reps, unit: meta.unit, weightKg: cfg.hasWeight ? d.weightKg : null };
+      });
+      p.bodyweightLogs.unshift({ id: 'bw-' + Date.now(), type, date: getTodayISO(), title: `${cfg.icon} ${cfg.title}`, items });
+      p.specialtyDrafts[type] = draft.map((d) => ({ ...d, done: false }));
+      saveStore(true); renderSpecialtyTab(type); renderHistory();
+      showToast(`${cfg.title} im Verlauf gespeichert!`, 'success');
+      switchTab('history');
+    }
+
+    /* =========================================================================
+       14. TAB 7: ÜBUNGSKATALOG & EIGENE ÜBUNGEN (MIT FOTO)
+       ========================================================================= */
+    function renderExerciseLibrary() {
+      updatePhotoStatusUI();
+      const cat = document.getElementById('lib-cat-filter').value;
+      const q = (document.getElementById('lib-search-input').value || '').toLowerCase();
+      const filtered = allExercises().filter((e) =>
+        (cat === 'ALL' || (cat === 'CUSTOM' ? e.isCustom : e.muscleGroup === cat)) &&
+        (!q || e.name.toLowerCase().includes(q) || (e.accessory || '').toLowerCase().includes(q))
+      );
+
+      document.getElementById('exercise-library-grid').innerHTML = filtered.map((ex) => {
+        const hasPhoto = !!state.photos[ex.id];
+        return `<div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
+          <div class="flex gap-3">
+            <div class="w-20 h-20 shrink-0 rounded-xl bg-surface-950 border border-surface-700 overflow-hidden cursor-pointer" onclick="onVisualClick('${ex.id}')">${renderVisual(ex)}</div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full accent-soft-bg accent-text border accent-border">${ex.num ? '#' + ex.num + ' • ' : 'Eigen • '}${esc(ex.muscleGroup)}</span>
+              <h3 class="text-sm font-bold text-white leading-snug">${esc(ex.name)}</h3>
+              <p class="text-[10px] text-tnt-400">Sitz: ${esc(ex.seat)} • Beinteil: ${esc(ex.legExt)} • ${esc(ex.accessory)}</p>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-300">${esc(ex.tips || '')}</p>
+          <div class="flex flex-wrap gap-1.5 pt-1.5 border-t border-surface-800">
+            <button type="button" onclick="triggerPhotoUpload('${ex.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-surface-800 hover:bg-surface-700 border border-surface-700 text-slate-200 cursor-pointer">📷 ${hasPhoto ? 'Ändern' : 'Foto'}</button>
+            ${hasPhoto ? `<button type="button" onclick="deleteExercisePhoto('${ex.id}')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-amber-950/60 border border-amber-700/60 text-amber-300 cursor-pointer">✕ Foto</button>` : ''}
+            <button type="button" onclick="addExerciseToWorkoutById('${ex.id}', false); switchTab('workout');" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold accent-bg text-white cursor-pointer">+ Training</button>
+            ${ex.isCustom ? `<button type="button" onclick="deleteCustomExercise('${ex.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-950/60 border border-rose-800/60 text-rose-300 cursor-pointer">🗑</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    let cexPendingPhoto = null;
+    function openCustomExerciseModal() {
+      cexPendingPhoto = null;
+      document.getElementById('cex-name').value = '';
+      document.getElementById('cex-tips').value = '';
+      document.getElementById('cex-photo-preview').innerHTML = 'Kein Foto';
+      openModal('custom-ex-modal');
+    }
+    function closeCustomExerciseModal() {
+      cexPendingPhoto = null;
+      closeModal('custom-ex-modal');
+    }
+    async function onCustomExercisePhotoChange(ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try {
+        const { dataUrl, approxKB } = await compressImageFile(file, 1024, 0.78);
+        cexPendingPhoto = dataUrl;
+        document.getElementById('cex-photo-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+        showToast(`Foto bereit (${approxKB} KB)`, 'success');
+      } catch (e) { showToast('Foto konnte nicht geladen werden.', 'error'); }
+      ev.target.value = '';
+    }
+    async function saveCustomExercise(ev) {
+      ev.preventDefault();
+      const name = normalizeExerciseName(document.getElementById('cex-name').value.trim());
+      if (!name) return;
+      const newId = 'cex-' + Date.now();
+      const zone = document.getElementById('cex-zone').value;
+      state.customExercises.push({
+        id: newId, num: null, name,
+        muscleGroup: document.getElementById('cex-cat').value,
+        zone,
+        seat: document.getElementById('cex-seat').value,
+        legExt: document.getElementById('cex-leg').value,
+        accessory: document.getElementById('cex-acc').value.trim() || 'Handgriffe',
+        pulley: zone === 'top' ? 'Lat-Tower oben' : zone === 'mid' ? 'Querbalken' : zone === 'leg' ? 'Beinstrecker' : 'Basis unten',
+        defaultSets: parseInt(document.getElementById('cex-sets').value, 10) || 3,
+        defaultReps: parseInt(document.getElementById('cex-reps').value, 10) || 12,
+        tips: document.getElementById('cex-tips').value.trim(),
+        isCustom: true
+      });
+      if (cexPendingPhoto) {
+        try { await dbPutPhoto(newId, cexPendingPhoto); state.photos[newId] = cexPendingPhoto; } catch (e) {}
+      }
+      saveStore(true); closeCustomExerciseModal(); renderAll();
+      showToast('Eigene Übung gespeichert!', 'success');
+    }
+    function deleteCustomExercise(exId) {
+      const ex = findExercise(exId);
+      openConfirmModal('Eigene Übung löschen?', `„${ex ? ex.name : exId}“ dauerhaft entfernen?`, 'Löschen', () => {
+        state.customExercises = state.customExercises.filter((e) => e.id !== exId);
+        saveStore(true); renderAll(); showToast('Übung gelöscht.', 'info');
+      });
+    }
+
+    /* =========================================================================
+       15. TAB 8: FORTSCHRITT (DYNAMISCHE KPIs + KOMPAKTES SVG + KG/LBS)
+       ========================================================================= */
+    const LINE_COLORS = ['#3b82f6','#f97316','#10b981','#ec4899','#a855f7','#eab308','#06b6d4','#84cc16'];
+    let hiddenLines = new Set();
+    let lastProgressKeys = [];
+
+    function toggleHideZeroKg(checked) { state.hideZeroKg = checked; saveStore(); renderProgress(); }
+    function selectAllProgressLines() { hiddenLines.clear(); renderProgress(); }
+    function selectOnlyFirstProgressLine() { if (lastProgressKeys.length) { hiddenLines = new Set(lastProgressKeys.slice(1)); renderProgress(); } }
+    function toggleLine(key) { if (hiddenLines.has(key)) hiddenLines.delete(key); else hiddenLines.add(key); renderProgress(); }
+
+    function mergeDuplicatesManually() {
+      const c = normalizeAllData(state);
+      saveStore(true); renderAll();
+      showToast(c > 0 ? `${c} Einträge vereinheitlicht!` : 'Keine Duplikate gefunden.', c > 0 ? 'success' : 'info');
+    }
+
+    function deleteExerciseFromProgress(exKey, exName) {
+      openConfirmModal('Übung aus Fortschritt löschen?', `Alle Sätze von „${exName}“ aus dem Verlauf entfernen?`, 'Löschen', () => {
+        const p = curProfile();
+        p.history = p.history.map((wk) => {
+          const sets = (wk.sets || []).filter((s) => normalizeExerciseName(s.exerciseName || s.exerciseId).toLowerCase() !== exKey);
+          const totalVolumeKg = Math.round(sets.reduce((sum, s) => sum + (Number(s.kg ?? lbsToKg(s.lbs)) || 0) * (Number(s.reps) || 0), 0) * 10) / 10;
+          return { ...wk, sets, totalVolumeKg };
+        }).filter((wk) => wk.sets.length > 0);
+        hiddenLines.delete(exKey);
+        saveStore(true); renderProgress(); renderHistory(); showToast(`„${exName}“ entfernt.`, 'info');
+      });
+    }
+
+    function showTooltip(ev, name, dateStr, kg, reps) {
+      const tip = document.getElementById('progress-tooltip');
+      tip.innerHTML = `<div class="font-bold text-white">${esc(name)}</div>
+        <div class="text-slate-300 text-[11px]">${dateStr}</div>
+        <div class="mt-1 font-extrabold text-tnt-400">${fmtNum(kg, 1)} kg <span class="text-slate-200">/ ${fmtNum(kgToLbsRounded(kg), 1)} lbs</span></div>
+        <div class="text-[11px] text-slate-300">${reps} Wdh.</div>`;
+      tip.classList.remove('hidden');
+      tip.style.left = `${Math.min(window.innerWidth - 245, ev.clientX + 10)}px`;
+      tip.style.top = `${Math.max(10, ev.clientY - 88)}px`;
+    }
+    function hideTooltip() { document.getElementById('progress-tooltip').classList.add('hidden'); }
+
+    function loadSampleProgressData() {
+      const p = curProfile(), f = state.activeProfile === 'kristin' ? 0.65 : 1;
+      const rLbs = (v) => Math.round((v * f) / 2.5) * 2.5;
+      const demos = [
+        { id: 'demo-1-' + state.activeProfile, date: '2026-12-12', title: 'Demo #1', sets: [{ ex: 'ex-103', name: 'Dips', lbs: rLbs(25), reps: 15 }, { ex: 'ex-81', name: 'Bizeps-Curls stehend', lbs: rLbs(30), reps: 15 }] },
+        { id: 'demo-2-' + state.activeProfile, date: '2026-12-18', title: 'Demo #2', sets: [{ ex: 'ex-103', name: 'Dips', lbs: rLbs(30), reps: 12 }, { ex: 'ex-81', name: 'Bizeps-Curls stehend', lbs: rLbs(35), reps: 12 }] },
+      ];
+      demos.forEach((d) => {
+        if (!p.history.some((h) => h.id === d.id)) {
+          const sets = d.sets.map((s) => ({ id: uid(), exerciseId: s.ex, exerciseName: s.name, lbs: s.lbs, kg: lbsToKg(s.lbs), reps: s.reps }));
+          p.history.push({ id: d.id, date: d.date, title: d.title, sets, totalVolumeKg: Math.round(sets.reduce((sum, s) => sum + s.kg * s.reps, 0)) });
+        }
+      });
+      hiddenLines.clear(); saveStore(true); renderProgress(); renderHistory(); showToast('Demo-Daten geladen!', 'success');
+    }
+
+    function renderProgress() {
+      const toggle = document.getElementById('hide-zero-kg-toggle');
+      if (toggle) toggle.checked = state.hideZeroKg;
+
+      const sorted = [...curProfile().history].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const exMap = new Map();
+      let zeroHidden = 0;
+
+      sorted.forEach((wk) => {
+        if (!wk.date) return;
+        const perEx = new Map();
+        (wk.sets || []).forEach((s) => {
+          const kg = s.kg !== undefined ? Number(s.kg) : lbsToKg(s.lbs || 0);
+          if (state.hideZeroKg && kg <= 0) { zeroHidden++; return; }
+          const name = normalizeExerciseName(s.exerciseName || s.exerciseId);
+          const key = name.toLowerCase();
+          const cur = perEx.get(key);
+          if (!cur || kg > cur.kg) perEx.set(key, { name, kg, reps: s.reps || 0 });
+        });
+        perEx.forEach((v, key) => {
+          if (!exMap.has(key)) exMap.set(key, { key, name: v.name, pts: new Map() });
+          exMap.get(key).pts.set(wk.date, v);
+        });
+      });
+
+      document.getElementById('zero-kg-hint').textContent = zeroHidden > 0 ? `${zeroHidden}× 0-kg ausgeblendet` : '';
+
+      const allSeries = [...exMap.values()].map((item, i) => {
+        const pts = [...item.pts.keys()].sort().map((d) => ({ date: d, ...item.pts.get(d) }));
+        const startKg = pts[0]?.kg || 0, maxKg = Math.max(...pts.map((p) => p.kg), 0), lastKg = pts[pts.length - 1]?.kg || 0;
+        const diffKg = Math.round((lastKg - startKg) * 10) / 10;
+        const diffLbs = Math.round((kgToLbsRounded(lastKg) - kgToLbsRounded(startKg)) * 2) / 2;
+        return { ...item, color: LINE_COLORS[i % LINE_COLORS.length], points: pts, startKg, maxKg, diffKg, diffLbs };
+      });
+      lastProgressKeys = allSeries.map((s) => s.key);
+
+      const kpisEl = document.getElementById('progress-kpis');
+      const legendEl = document.getElementById('progress-legend');
+      const chartEl = document.getElementById('progress-chart-container');
+      const cardsEl = document.getElementById('progress-cards-grid');
+
+      if (!allSeries.length) {
+        kpisEl.innerHTML = `<div class="bg-surface-850 rounded-xl p-2.5 border border-surface-700"><span class="text-[10px] text-slate-400">Übungen</span><p class="text-lg font-extrabold text-white">0</p></div>
+          <div class="bg-surface-850 rounded-xl p-2.5 border border-surface-700"><span class="text-[10px] text-slate-400">Steigerung</span><p class="text-lg font-extrabold text-slate-300">—</p></div>
+          <div class="bg-surface-850 rounded-xl p-2.5 border border-surface-700"><span class="text-[10px] text-slate-400">Tage</span><p class="text-lg font-extrabold text-white">0</p></div>`;
+        legendEl.innerHTML = ''; cardsEl.innerHTML = ''; document.getElementById('progress-line-count').textContent = '0/0 sichtbar';
+        chartEl.innerHTML = `<div class="border border-dashed border-surface-700 rounded-2xl p-6 text-center space-y-2.5"><p class="text-xs font-bold text-white">Noch keine Trainings gespeichert</p><button type="button" onclick="loadSampleProgressData()" class="px-4 py-2 rounded-xl text-xs font-bold bg-tnt-500 text-slate-950 cursor-pointer">Demo laden</button></div>`;
+        return;
+      }
+
+      const sel = allSeries.filter((s) => !hiddenLines.has(s.key));
+      document.getElementById('progress-line-count').textContent = `${sel.length}/${allSeries.length} sichtbar`;
+
+      const selDates = [...new Set(sel.flatMap((s) => s.points.map((pt) => pt.date)))].sort();
+      const gainKg = Math.round(sel.reduce((sum, s) => sum + s.diffKg, 0) * 10) / 10;
+      const gainLbs = Math.round(sel.reduce((sum, s) => sum + s.diffLbs, 0) * 2) / 2;
+      const gCls = gainKg > 0 ? 'text-emerald-400' : gainKg < 0 ? 'text-rose-400' : 'text-slate-200';
+
+      kpisEl.innerHTML = `
+        <div class="bg-surface-850 rounded-xl p-2.5 border border-surface-700"><span class="text-[10px] text-slate-400 block">Übungen</span><p class="text-xl font-extrabold text-white tabular-nums">${sel.length}</p></div>
+        <div class="bg-surface-850 rounded-xl p-2.5 border border-surface-700"><span class="text-[10px] text-slate-400 block">Steigerung</span><p class="text-base font-extrabold ${gCls} tabular-nums">${gainKg > 0 ? '+' : ''}${fmtNum(gainKg, 1)} kg</p><p class="text-[11px] font-bold text-tnt-400 tabular-nums">${gainLbs > 0 ? '+' : ''}${fmtNum(gainLbs, 1)} lbs</p></div>
+        <div class="bg-surface-850 rounded-xl p-2.5 border border-surface-700"><span class="text-[10px] text-slate-400 block">Tage</span><p class="text-xl font-extrabold accent-text tabular-nums">${selDates.length}</p></div>`;
+
+      legendEl.innerHTML = allSeries.map((s) => {
+        const hid = hiddenLines.has(s.key);
+        return `<button type="button" onclick="toggleLine('${s.key.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border flex items-center gap-1.5 cursor-pointer ${hid ? 'bg-surface-950 border-surface-800 text-slate-500 line-through opacity-55' : 'bg-surface-850 border-surface-700 text-white'}"><span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span><span>${esc(s.name)}</span></button>`;
+      }).join('');
+
+      if (!sel.length || !selDates.length) {
+        chartEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-surface-700 rounded-xl">Keine Übung ausgewählt.</div>`;
+      } else {
+        const W = Math.max(360, selDates.length * 76 + 86), H = 225, pL = 62, pR = 22, pT = 16, pB = 34;
+        const allKg = sel.flatMap((s) => s.points.map((pt) => pt.kg));
+        const yMin = Math.max(0, Math.floor((Math.min(...allKg) - 3) / 5) * 5);
+        const yMax = Math.max(yMin + 10, Math.ceil((Math.max(...allKg) + 3) / 5) * 5);
+        const xOf = (d) => selDates.length === 1 ? pL + (W - pL - pR) / 2 : pL + (selDates.indexOf(d) / (selDates.length - 1)) * (W - pL - pR);
+        const yOf = (v) => pT + (H - pT - pB) - ((v - yMin) / (yMax - yMin)) * (H - pT - pB);
+
+        const grid = [0, 0.5, 1].map((t) => {
+          const kv = Math.round((yMin + t * (yMax - yMin)) * 10) / 10, y = yOf(kv);
+          return `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="#263248" stroke-width="1" stroke-dasharray="4 4"/>
+            <text x="${pL - 6}" y="${y - 1}" text-anchor="end" fill="#e2e8f0" font-size="10.5" font-weight="700">${fmtNum(kv, 1)} kg</text>
+            <text x="${pL - 6}" y="${y + 10}" text-anchor="end" fill="#fb923c" font-size="9" font-weight="600">${fmtNum(kgToLbsRounded(kv), 1)} lbs</text>`;
+        }).join('');
+        const xLbls = selDates.map((d) => `<text x="${xOf(d)}" y="${H - 10}" text-anchor="middle" fill="#f1f5f9" font-size="11.5" font-weight="800">${fmtDateDE(d).slice(0, 6)}</text>`).join('');
+        const paths = sel.map((s) => {
+          const dPath = s.points.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xOf(pt.date)} ${yOf(pt.kg)}`).join(' ');
+          const dots = s.points.map((pt) => `<circle cx="${xOf(pt.date)}" cy="${yOf(pt.kg)}" r="6" fill="${s.color}" stroke="#070a10" stroke-width="2" class="cursor-pointer" onmousemove="showTooltip(event,'${esc(s.name).replace(/'/g, "\\'")}','${fmtDateDE(pt.date)}',${pt.kg},${pt.reps})" onclick="showTooltip(event,'${esc(s.name).replace(/'/g, "\\'")}','${fmtDateDE(pt.date)}',${pt.kg},${pt.reps})" onmouseleave="hideTooltip()"/>`).join('');
+          return `<path d="${dPath}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}`;
+        }).join('');
+        chartEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" style="max-height:235px">${grid}${xLbls}${paths}</svg>`;
+      }
+
+      cardsEl.innerHTML = sel.map((s) => `
+        <div class="bg-surface-900 border border-surface-700/90 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex items-center gap-1.5 text-xs font-bold text-white truncate"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>${esc(s.name)}</span>
+            <button type="button" onclick="deleteExerciseFromProgress('${s.key.replace(/'/g, "\\'")}','${esc(s.name).replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg bg-rose-950/60 border border-rose-800/60 text-rose-300 text-[10px] font-bold cursor-pointer">🗑</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
+            <div class="bg-surface-850 rounded-lg p-1.5"><span class="block text-[9px] text-slate-400">Start</span><strong class="block text-white">${fmtNum(s.startKg, 1)} kg</strong><span class="text-[10px] text-slate-400">${fmtNum(kgToLbsRounded(s.startKg), 1)} lbs</span></div>
+            <div class="bg-surface-850 rounded-lg p-1.5"><span class="block text-[9px] text-slate-400">Max.</span><strong class="block text-tnt-400">${fmtNum(s.maxKg, 1)} kg</strong><span class="text-[10px] text-tnt-400/80">${fmtNum(kgToLbsRounded(s.maxKg), 1)} lbs</span></div>
+            <div class="bg-surface-850 rounded-lg p-1.5"><span class="block text-[9px] text-slate-400">Diff.</span><strong class="block ${s.diffKg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${s.diffKg > 0 ? '+' : ''}${fmtNum(s.diffKg, 1)} kg</strong><span class="text-[10px] ${s.diffLbs >= 0 ? 'text-emerald-400/80' : 'text-rose-400/80'}">${s.diffLbs > 0 ? '+' : ''}${fmtNum(s.diffLbs, 1)} lbs</span></div>
+          </div>
+        </div>`).join('');
+    }
+
+    /* =========================================================================
+       16. TAB 9: VERLAUF & TAB 10: RECHNER / BACKUPS / SYNC
+       ========================================================================= */
+    function renderHistory() {
+      const c = document.getElementById('history-list-container');
+      const p = curProfile();
+      const merged = [
+        ...(p.history || []).map((w) => ({ ...w, _kind: 'bf' })),
+        ...(p.bodyweightLogs || []).map((w) => ({ ...w, _kind: 'bw' }))
+      ].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      if (!merged.length) {
+        c.innerHTML = `<div class="bg-surface-900 border border-surface-700 rounded-2xl p-8 text-center text-xs text-slate-400">Noch keine Einheiten gespeichert.</div>`;
+        return;
+      }
+      c.innerHTML = merged.map((wk, i) => {
+        if (wk._kind === 'bf') {
+          return `<div class="bg-surface-900 border border-surface-700/90 rounded-2xl overflow-hidden">
+            <div class="p-3.5 flex items-center justify-between gap-2">
+              <button type="button" onclick="document.getElementById('h-${wk.id}').classList.toggle('hidden')" class="text-left flex-1 cursor-pointer">
+                <span class="text-[11px] font-bold accent-text">${fmtDateDE(wk.date)} • Bio Force</span>
+                <h3 class="text-sm font-bold text-white">${esc(wk.title)}</h3>
+                <p class="text-[11px] text-slate-400">${wk.sets.length} Sätze • ${fmtNum(wk.totalVolumeKg || 0, 0)} kg Volumen</p>
+              </button>
+              <button type="button" onclick="deleteWorkout('${wk.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-800/60 text-xs font-bold text-rose-300 cursor-pointer">🗑</button>
+            </div>
+            <div id="h-${wk.id}" class="${i === 0 ? '' : 'hidden'} px-3.5 pb-3.5 pt-2 border-t border-surface-800 space-y-1">
+              ${wk.sets.map((s) => `<div class="flex justify-between text-xs bg-surface-850 rounded-lg px-2.5 py-1.5"><span class="text-white font-semibold">${esc(normalizeExerciseName(s.exerciseName))}</span><span class="text-tnt-400 font-bold">${fmtNum(s.kg ?? lbsToKg(s.lbs), 1)} kg / ${fmtNum(s.lbs ?? kgToLbsRounded(s.kg), 1)} lbs × ${s.reps}</span></div>`).join('')}
+            </div>
+          </div>`;
+        }
+        return `<div class="bg-surface-900 border border-surface-700/90 rounded-2xl overflow-hidden">
+          <div class="p-3.5 flex items-center justify-between gap-2">
+            <button type="button" onclick="document.getElementById('h-${wk.id}').classList.toggle('hidden')" class="text-left flex-1 cursor-pointer">
+              <span class="text-[11px] font-bold text-emerald-400">${fmtDateDE(wk.date)} • ${esc(wk.type)}</span>
+              <h3 class="text-sm font-bold text-white">${esc(wk.title)}</h3>
+              <p class="text-[11px] text-slate-400">${(wk.items || []).length} Übungen</p>
+            </button>
+            <button type="button" onclick="deleteSpecialtyLog('${wk.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-800/60 text-xs font-bold text-rose-300 cursor-pointer">🗑</button>
+          </div>
+          <div id="h-${wk.id}" class="${i === 0 ? '' : 'hidden'} px-3.5 pb-3.5 pt-2 border-t border-surface-800 space-y-1">
+            ${(wk.items || []).map((it) => `<div class="flex justify-between text-xs bg-surface-850 rounded-lg px-2.5 py-1.5"><span class="text-white font-semibold">${esc(it.name)}</span><span class="text-emerald-300 font-bold">${it.sets}×${it.reps} ${esc(it.unit)}${it.weightKg ? ` (${fmtNum(it.weightKg, 0)} kg)` : ''}</span></div>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function deleteWorkout(id) {
+      openConfirmModal('Training löschen?', 'Diese Einheit dauerhaft entfernen?', 'Löschen', () => {
+        curProfile().history = curProfile().history.filter((w) => w.id !== id);
+        saveStore(true); renderHistory(); renderProgress(); showToast('Gelöscht.', 'info');
+      });
+    }
+    function deleteSpecialtyLog(id) {
+      openConfirmModal('Einheit löschen?', 'Diesen Eintrag dauerhaft entfernen?', 'Löschen', () => {
+        curProfile().bodyweightLogs = curProfile().bodyweightLogs.filter((w) => w.id !== id);
+        saveStore(true); renderHistory(); showToast('Gelöscht.', 'info');
+      });
+    }
+
+    function renderConversionTable() {
+      const rows = [];
+      for (let lbs = 5; lbs <= 110; lbs += 5) {
+        rows.push(`<tr><td class="py-1.5 px-3 font-bold text-white">${lbs} lbs</td><td class="py-1.5 px-3 font-semibold text-tnt-400">${fmtNum(lbsToKg(lbs), 2)} kg</td></tr>`);
+      }
+      document.getElementById('lbs-kg-table-body').innerHTML = rows.join('');
+    }
+    function calcFromLbs() { document.getElementById('calc-lbs-out').textContent = `≈ ${fmtNum(lbsToKg(parseFloat(document.getElementById('calc-lbs').value) || 0), 2)} kg`; }
+    function calcFromKg() { document.getElementById('calc-kg-out').textContent = `≈ ${fmtNum(kgToLbsRounded(parseFloat(document.getElementById('calc-kg').value) || 0), 1)} lbs`; }
+
+    function openShareSyncModal() {
+      const ta = document.getElementById('sync-json-textarea');
+      if (ta) ta.value = JSON.stringify({ app: 'BioForce Tracker v4.6 DE', customExercises: state.customExercises, profiles: state.profiles });
+      openModal('share-sync-modal');
+    }
+    function copySyncJson() {
+      const ta = document.getElementById('sync-json-textarea');
+      if (!ta) return;
+      ta.select();
+      document.execCommand('copy');
+      showToast('Sync-Code kopiert!', 'success');
+    }
+    function importSyncJsonFromTextarea() {
+      try {
+        const parsed = JSON.parse(document.getElementById('sync-json-textarea').value);
+        if (!parsed || !parsed.profiles) throw new Error('Ungültig');
+        state.profiles = { christian: normalizeProfile(parsed.profiles.christian), kristin: normalizeProfile(parsed.profiles.kristin) };
+        if (Array.isArray(parsed.customExercises)) state.customExercises = parsed.customExercises;
+        normalizeAllData(state); saveStore(true); renderAll(); closeModal('share-sync-modal');
+        showToast('Sync-Daten übernommen!', 'success');
+      } catch (e) { showToast('Ungültiger JSON-Code.', 'error'); }
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ app: 'BioForce Tracker v4.6 DE', customExercises: state.customExercises, deletedDefaultIds: state.deletedDefaultIds, profiles: state.profiles }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bioforce-v4-6-backup-${getTodayISO()}.json`; a.click();
+      showToast('JSON-Backup exportiert.', 'success');
+    }
+    function importJSON(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (e) => {
+        try {
+          const p = JSON.parse(e.target.result);
+          if (p && p.profiles) {
+            state.profiles = { christian: normalizeProfile(p.profiles.christian), kristin: normalizeProfile(p.profiles.kristin) };
+            if (Array.isArray(p.customExercises)) state.customExercises = p.customExercises;
+            normalizeAllData(state); saveStore(true); renderAll(); showToast('Backup importiert!', 'success');
+          }
+        } catch (err) { showToast('Ungültige JSON-Datei.', 'error'); }
+      };
+      r.readAsText(f); ev.target.value = '';
+    }
+    function exportCSV() {
+      const rows = [['Datum', 'Einheit', 'Uebung', 'lbs', 'kg', 'Wdh']];
+      curProfile().history.forEach((w) => (w.sets || []).forEach((s) => rows.push([w.date, w.title, normalizeExerciseName(s.exerciseName), s.lbs, s.kg, s.reps])));
+      const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `bioforce-v4-6-${state.activeProfile}-${getTodayISO()}.csv`; a.click();
+      showToast('CSV exportiert.', 'success');
+    }
+    async function exportPhotosJSON() {
+      try {
+        const photos = await dbLoadAllPhotos();
+        const count = Object.keys(photos).length;
+        if (!count) return showToast('Keine Fotos zum Exportieren vorhanden.', 'info');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'BioForce Tracker v4.6 DE — Foto-Backup', count, photos })], { type: 'application/json' }));
+        a.download = `bioforce-fotos-backup-${getTodayISO()}.json`; a.click();
+        showToast(`${count} Fotos exportiert!`, 'success');
+      } catch (e) { showToast('Foto-Export fehlgeschlagen.', 'error'); }
+    }
+    async function importPhotosJSON(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const obj = parsed && parsed.photos ? parsed.photos : parsed;
+          let count = 0;
+          for (const [id, url] of Object.entries(obj)) {
+            if (typeof url === 'string' && url.startsWith('data:image')) { await dbPutPhoto(id, url); state.photos[id] = url; count++; }
+          }
+          updatePhotoStatusUI(); renderActiveWorkout(); renderExerciseLibrary();
+          showToast(`${count} Fotos importiert!`, 'success');
+        } catch (err) { showToast('Ungültige Foto-Datei.', 'error'); }
+      };
+      r.readAsText(f); ev.target.value = '';
+    }
+
+    function renderAll() {
+      syncWorkoutMeta();
+      renderBottomCategoryControls();
+      renderActiveWorkout();
+      renderPlan();
+      renderSpecialtyTab('abs');
+      renderSpecialtyTab('pushups');
+      renderSpecialtyTab('kettlebell');
+      renderExerciseLibrary();
+      renderProgress();
+      renderHistory();
+      renderConversionTable();
+      calcFromLbs();
+      calcFromKg();
+      updatePhotoStatusUI();
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        document.getElementById('confirm-modal-ok-btn').addEventListener('click', () => {
+          const fn = confirmCallback;
+          closeConfirmModal();
+          if (typeof fn === 'function') fn();
+        });
+        const nav = document.getElementById('main-tabs-nav');
+        if (nav) {
+          nav.addEventListener('click', (ev) => {
+            const btn = ev.target.closest('button[data-tab]');
+            if (btn) switchTab(btn.getAttribute('data-tab'));
+          });
+        }
+        initLightboxEvents();
+        await loadAndMigrateStore();
+        switchProfile(state.activeProfile);
+        switchTab(state.activeTab);
+        updateTimerUI();
+      } catch (err) {
+        console.error('Init-Fehler:', err);
+      }
+    });
+  </script>
+</body>
+</html>
