@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BioForce Tracker v4.6 DE — Finnlo Bio Force HAM-3842</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>BioForce Tracker v4.7 DE — Finnlo Bio Force HAM-3842</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -99,19 +100,19 @@
 </head>
 <body class="bg-surface-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- ==================== STICKY HEADER (v4.6 DE) ==================== -->
+  <!-- ==================== STICKY HEADER (v4.7 DE) ==================== -->
   <header id="app-header" class="border-b border-surface-700/80 shadow-lg">
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <!-- Brand + v4.6 DE Badge -->
+      <!-- Brand + v4.7 DE Badge -->
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl accent-bg flex items-center justify-center shadow-md font-extrabold text-white text-[11px] tracking-tight transition-colors">
-          v4.6
+          v4.7
         </div>
         <div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">BioForce Tracker</h1>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-              v4.6 DE
+              v4.7 DE
             </span>
             <span class="hidden md:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-tnt-500/15 text-tnt-400 border border-tnt-500/30">
               HAM-3842
@@ -719,7 +720,7 @@
     </div>
   </div>
 
-  <!-- ==================== CLEAN APPLICATION SCRIPT (v4.6 DE) ==================== -->
+  <!-- ==================== CLEAN APPLICATION SCRIPT (v4.7 DE) ==================== -->
   <script>
     /* =========================================================================
        1. KONSTANTEN, UMRECHNUNG & HELFER
@@ -1224,7 +1225,7 @@
 
     function saveStore(makeBackup = false) {
       const payload = {
-        version: 'v4.6 DE',
+        version: 'v4.7 DE',
         updatedAt: new Date().toISOString(),
         activeProfile: state.activeProfile,
         activeTab: state.activeTab,
@@ -1389,8 +1390,16 @@
         src = await dbGetPhoto(exId);
         if (src) state.photos[exId] = src;
       }
-      if (!src) return;
       const ex = findExercise(exId);
+      if (!src && getPdfMappingForExercise(ex)) {
+        showToast('Lade Übungsbild aus Anleitung...', 'info');
+        src = await renderExerciseFromPdf(exId, true);
+        if (!src) {
+          showToast('anleitung.pdf nicht im GitHub-Repo gefunden.', 'error');
+          return;
+        }
+      }
+      if (!src) return;
       document.getElementById('lightbox-title').textContent = ex ? `${ex.num ? '#' + ex.num + ' ' : ''}${ex.name}` : 'Übungsfoto';
       document.getElementById('lightbox-img').src = src;
       lb.scale = 1; lb.x = 0; lb.y = 0; lb.dragging = false;
@@ -1464,6 +1473,139 @@
       });
     }
 
+    /* =========================================================================
+       9b. PDF-ANLEITUNG: AUTOMATISCHE VORSCHAUBILDER & VOLLBILD-ZOOM (110 ÜBUNGEN)
+       ========================================================================= */
+    const PDF_CANDIDATE_URLS = ['./anleitung.pdf', './Bedienungsanleitung_Finnlo_HAM-3842_DE_01.pdf'];
+    let pdfDocPromise = null;
+    let pdfLoadFailed = false;
+    const pdfThumbCache = {};
+    const pdfHiResCache = {};
+    const pdfRenderQueue = new Set();
+
+    function getPdfMappingForExercise(ex) {
+      if (!ex || !ex.num || ex.num < 1 || ex.num > 110) return null;
+      const n = ex.num;
+      if (n <= 30) return { page: 44 + Math.floor((n - 1) / 3), slot: (n - 1) % 3 };
+      if (n === 31) return { page: 54, slot: 0 };
+      if (n <= 58) return { page: 55 + Math.floor((n - 32) / 3), slot: (n - 32) % 3 };
+      if (n === 59) return { page: 64, slot: 0 };
+      if (n <= 80) return { page: 65 + Math.floor((n - 60) / 3), slot: (n - 60) % 3 };
+      if (n <= 83) return { page: 73, slot: n - 81 }; // Seite 72/73 im Original-PDF vertauscht
+      if (n <= 86) return { page: 72, slot: n - 84 };
+      if (n <= 104) return { page: 74 + Math.floor((n - 87) / 3), slot: (n - 87) % 3 };
+      if (n === 105) return { page: 80, slot: 0 };
+      if (n <= 108) return { page: 81, slot: n - 106 };
+      return { page: 82, slot: n - 109 };
+    }
+
+    async function getManualPdfDoc() {
+      if (pdfLoadFailed) return null;
+      if (pdfDocPromise) return pdfDocPromise;
+      if (typeof pdfjsLib === 'undefined') { pdfLoadFailed = true; return null; }
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      pdfDocPromise = (async () => {
+        for (const url of PDF_CANDIDATE_URLS) {
+          try {
+            const doc = await pdfjsLib.getDocument({ url, disableAutoFetch: true, disableStream: false }).promise;
+            return doc;
+          } catch (e) {}
+        }
+        pdfLoadFailed = true;
+        return null;
+      })();
+      return pdfDocPromise;
+    }
+
+    async function renderExerciseFromPdf(exId, hiRes = false) {
+      const cache = hiRes ? pdfHiResCache : pdfThumbCache;
+      if (cache[exId]) return cache[exId];
+      const ex = findExercise(exId);
+      const map = getPdfMappingForExercise(ex);
+      if (!map) return null;
+      const doc = await getManualPdfDoc();
+      if (!doc) return null;
+
+      try {
+        const page = await doc.getPage(map.page);
+        const scale = hiRes ? 2.2 : 0.75;
+        const viewport = page.getViewport({ scale });
+
+        const fullCanvas = document.createElement('canvas');
+        fullCanvas.width = viewport.width;
+        fullCanvas.height = viewport.height;
+        const fullCtx = fullCanvas.getContext('2d');
+        await page.render({ canvasContext: fullCtx, viewport }).promise;
+
+        // Jede Übungsseite hat oben eine Kopfzeile (~7%) und darunter 3 gleich hohe Übungs-Blöcke (~30% je Block)
+        const headerFrac = 0.065;
+        const bodyFrac = 0.90;
+        const slotH = (viewport.height * bodyFrac) / 3;
+        const sy = Math.max(0, Math.floor(viewport.height * headerFrac + map.slot * slotH));
+        const sh = Math.min(viewport.height - sy, Math.ceil(slotH));
+
+        const cropCanvas = document.createElement('canvas');
+        cropCanvas.width = viewport.width;
+        cropCanvas.height = sh;
+        const cropCtx = cropCanvas.getContext('2d');
+        cropCtx.fillStyle = '#ffffff';
+        cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+        cropCtx.drawImage(fullCanvas, 0, sy, viewport.width, sh, 0, 0, viewport.width, sh);
+
+        const dataUrl = cropCanvas.toDataURL('image/jpeg', hiRes ? 0.9 : 0.75);
+        cache[exId] = dataUrl;
+        return dataUrl;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    let pdfThumbObserver = null;
+    function observePdfThumbnails() {
+      if (pdfLoadFailed) return;
+      if (!pdfThumbObserver && 'IntersectionObserver' in window) {
+        pdfThumbObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target;
+            const exId = el.getAttribute('data-pdf-ex');
+            pdfThumbObserver.unobserve(el);
+            if (!exId || state.photos[exId]) return;
+            loadPdfThumbnailIntoElement(el, exId);
+          });
+        }, { rootMargin: '200px' });
+      }
+      document.querySelectorAll('[data-pdf-ex]').forEach((el) => {
+        const exId = el.getAttribute('data-pdf-ex');
+        if (!exId || state.photos[exId]) return;
+        if (pdfThumbCache[exId]) {
+          applyPdfThumbHtml(el, exId, pdfThumbCache[exId]);
+        } else if (pdfThumbObserver) {
+          pdfThumbObserver.observe(el);
+        } else {
+          loadPdfThumbnailIntoElement(el, exId);
+        }
+      });
+    }
+
+    function applyPdfThumbHtml(el, exId, dataUrl) {
+      const ex = findExercise(exId);
+      el.innerHTML = `<div class="relative w-full h-full bg-white">
+        <img src="${dataUrl}" alt="${esc(ex ? ex.name : exId)}" class="w-full h-full object-cover object-left" />
+        <span style="pointer-events:none;" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 border border-white/20 text-[9px] font-bold text-white leading-none">🔍 Zoom</span>
+      </div>`;
+    }
+
+    async function loadPdfThumbnailIntoElement(el, exId) {
+      if (pdfRenderQueue.has(exId)) return;
+      pdfRenderQueue.add(exId);
+      const dataUrl = await renderExerciseFromPdf(exId, false);
+      pdfRenderQueue.delete(exId);
+      if (dataUrl && el.isConnected && !state.photos[exId]) {
+        applyPdfThumbHtml(el, exId, dataUrl);
+      }
+    }
+
     function getBioForceSVG(zone) {
       const a = '#f97316', m = '#334155';
       const topC = zone === 'top' ? a : m, midC = zone === 'mid' ? a : m, lowC = zone === 'low' ? a : m, legC = zone === 'leg' ? a : m;
@@ -1490,11 +1632,21 @@
           <span style="pointer-events:none;" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 border border-white/20 text-[9px] font-bold text-white leading-none">🔍 Zoom</span>
         </div>`;
       }
+      if (getPdfMappingForExercise(ex)) {
+        if (pdfThumbCache[ex.id]) {
+          return `<div class="relative w-full h-full bg-white" data-pdf-ex="${ex.id}">
+            <img src="${pdfThumbCache[ex.id]}" alt="${esc(ex.name)}" class="w-full h-full object-cover object-left" />
+            <span style="pointer-events:none;" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 border border-white/20 text-[9px] font-bold text-white leading-none">🔍 Zoom</span>
+          </div>`;
+        }
+        return `<div class="relative w-full h-full" data-pdf-ex="${ex.id}">${getBioForceSVG(ex.zone)}</div>`;
+      }
       return getBioForceSVG(ex.zone);
     }
 
     function onVisualClick(exId) {
-      if (state.photos[exId]) openPhotoLightbox(exId);
+      const ex = findExercise(exId);
+      if (state.photos[exId] || getPdfMappingForExercise(ex)) openPhotoLightbox(exId);
       else triggerPhotoUpload(exId);
     }
 
@@ -1809,6 +1961,7 @@
           <button type="button" onclick="addSetToExercise(${exIdx})" class="w-full py-2 rounded-xl text-xs font-bold bg-surface-850 hover:bg-surface-800 border border-dashed border-surface-600 text-slate-200 cursor-pointer">+ Satz hinzufügen</button>
         </div>`;
       }).join('');
+      observePdfThumbnails();
     }
 
     function finishAndSaveWorkout() {
@@ -2183,6 +2336,7 @@
           </div>
         </div>`;
       }).join('');
+      observePdfThumbnails();
     }
 
     let cexPendingPhoto = null;
@@ -2479,7 +2633,7 @@
 
     function openShareSyncModal() {
       const ta = document.getElementById('sync-json-textarea');
-      if (ta) ta.value = JSON.stringify({ app: 'BioForce Tracker v4.6 DE', customExercises: state.customExercises, profiles: state.profiles });
+      if (ta) ta.value = JSON.stringify({ app: 'BioForce Tracker v4.7 DE', customExercises: state.customExercises, profiles: state.profiles });
       openModal('share-sync-modal');
     }
     function copySyncJson() {
@@ -2501,7 +2655,7 @@
     }
 
     function exportJSON() {
-      const blob = new Blob([JSON.stringify({ app: 'BioForce Tracker v4.6 DE', customExercises: state.customExercises, deletedDefaultIds: state.deletedDefaultIds, profiles: state.profiles }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ app: 'BioForce Tracker v4.7 DE', customExercises: state.customExercises, deletedDefaultIds: state.deletedDefaultIds, profiles: state.profiles }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bioforce-v4-6-backup-${getTodayISO()}.json`; a.click();
       showToast('JSON-Backup exportiert.', 'success');
     }
@@ -2535,7 +2689,7 @@
         const count = Object.keys(photos).length;
         if (!count) return showToast('Keine Fotos zum Exportieren vorhanden.', 'info');
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'BioForce Tracker v4.6 DE — Foto-Backup', count, photos })], { type: 'application/json' }));
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'BioForce Tracker v4.7 DE — Foto-Backup', count, photos })], { type: 'application/json' }));
         a.download = `bioforce-fotos-backup-${getTodayISO()}.json`; a.click();
         showToast(`${count} Fotos exportiert!`, 'success');
       } catch (e) { showToast('Foto-Export fehlgeschlagen.', 'error'); }
