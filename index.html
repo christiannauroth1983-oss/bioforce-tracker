@@ -517,6 +517,23 @@
     <section id="tab-data" class="tab-content tab-panel hidden space-y-4">
       <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 space-y-3">
         <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">Speicherung auf GitHub</h2>
+          <p class="text-xs text-slate-400">Trainings und eigene Fotos in einem <strong class="text-slate-200">privaten</strong> Repository speichern. Der Token bleibt nur auf diesem Gerät.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="gh-repo" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name/bioforce-daten" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-sm text-white" />
+          <input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_…" class="w-full bg-surface-850 border border-surface-700 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="connectGithub()" class="px-3.5 py-2 rounded-xl text-xs font-bold accent-bg accent-bg-hover text-white cursor-pointer">Verbinden</button>
+          <button type="button" onclick="ghSync()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Jetzt synchronisieren</button>
+          <button type="button" onclick="disconnectGithub()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-surface-800 hover:bg-surface-700 border border-surface-600 text-slate-200 cursor-pointer">Trennen</button>
+        </div>
+        <p id="gh-status" class="text-xs font-semibold text-slate-400"></p>
+      </div>
+
+      <div class="bg-surface-900 border border-surface-700/90 rounded-2xl p-4 space-y-3">
+        <div>
           <h2 class="text-base sm:text-lg font-extrabold text-white">Daten-Backup (Christian &amp; Kristin)</h2>
           <p class="text-xs text-slate-400">Hauptspeicher: <code class="text-emerald-400">bioforce_persistent_store</code> • Auto-Backup: <code class="text-slate-300">bioforce_persistent_backup</code></p>
         </div>
@@ -1125,6 +1142,7 @@
       deletedDefaultIds: [],
       profiles: { christian: createEmptyProfile(), kristin: createEmptyProfile() },
       photos: {},
+      marks: {},
     };
 
     function allExercises() {
@@ -1189,6 +1207,7 @@
         })),
         lastAiExercises: Array.isArray(p.lastAiExercises) ? p.lastAiExercises : [],
         specialtyDrafts: drafts,
+        draftsAt: num(p.draftsAt),
         activeWorkout: { ...aw, exercises: list(aw.exercises).map((b) => ({ ...b, exerciseId: safeId(b.exerciseId), sets: list(b.sets).map(cleanSet) })) },
       };
     }
@@ -1250,7 +1269,9 @@
       }
 
       try { state.photos = await dbLoadAllPhotos(); } catch (e) { state.photos = {}; }
+      state.marks = loaded?.marks || {};
       normalizeAllData(state);
+      storeReady = true;
       saveStore(!!loaded);
       // Bittet den Browser, die Daten nicht automatisch zu löschen
       navigator.storage?.persist?.().catch(() => {});
@@ -1263,10 +1284,19 @@
       state.customExercises = cleanCustomExercises(data.customExercises);
       state.deletedDefaultIds = data.deletedDefaultIds || [];
       state.profiles = { christian: normalizeProfile(data.profiles.christian), kristin: normalizeProfile(data.profiles.kristin) };
+      state.marks = data.marks || {};
+      snap = takeSnapshot();
       renderAll();
     });
 
     function saveStore(makeBackup = false) {
+      if (!storeReady) return; // nie vor dem Laden schreiben
+      trackChanges();
+      persist(makeBackup);
+      scheduleSync();
+    }
+
+    function persist(makeBackup = false) {
       const payload = {
         version: 'v4.7 DE',
         updatedAt: new Date().toISOString(),
@@ -1276,6 +1306,7 @@
         customExercises: state.customExercises,
         deletedDefaultIds: state.deletedDefaultIds,
         profiles: state.profiles,
+        marks: state.marks,
       };
       try {
         const str = JSON.stringify(payload);
@@ -1617,6 +1648,8 @@
         const { dataUrl, approxKB } = await compressImageFile(file, 1024, 0.78);
         await dbPutPhoto(targetId, dataUrl);
         state.photos[targetId] = dataUrl;
+        state.marks[`foto:${targetId}`] = { t: Date.now(), gone: false };
+        saveStore();
         updatePhotoStatusUI();
         renderActiveWorkout();
         renderExerciseLibrary();
@@ -1632,6 +1665,7 @@
         try {
           await dbDeletePhoto(exId);
           delete state.photos[exId];
+          saveStore();
           updatePhotoStatusUI();
           renderActiveWorkout();
           renderExerciseLibrary();
@@ -2391,7 +2425,7 @@
         p.history = p.history.map((wk) => {
           const sets = (wk.sets || []).filter((s) => normalizeExerciseName(s.exerciseName || s.exerciseId).toLowerCase() !== exKey);
           const totalVolumeKg = Math.round(sets.reduce((sum, s) => sum + (Number(s.kg ?? lbsToKg(s.lbs)) || 0) * (Number(s.reps) || 0), 0) * 10) / 10;
-          return { ...wk, sets, totalVolumeKg };
+          return sets.length === (wk.sets || []).length ? wk : { ...wk, sets, totalVolumeKg, updatedAt: Date.now() };
         }).filter((wk) => wk.sets.length > 0);
         hiddenLines.delete(exKey);
         saveStore(true); renderProgress(); renderHistory(); showToast(`„${exName}“ entfernt.`, 'info');
@@ -2702,12 +2736,238 @@
             if (existing[id]) { kept++; continue; }
             if (typeof url === 'string' && url.startsWith('data:image/') && !/["'<>\s]/.test(url)) { await dbPutPhoto(id, url); state.photos[id] = url; count++; }
           }
-          updatePhotoStatusUI(); renderActiveWorkout(); renderExerciseLibrary();
+          saveStore(); updatePhotoStatusUI(); renderActiveWorkout(); renderExerciseLibrary();
           showToast(`${count} Fotos importiert, ${kept} vorhandene behalten.`, 'success');
         } catch (err) { showToast('Ungültige Foto-Datei.', 'error'); }
       };
       r.readAsText(f); ev.target.value = '';
     }
+
+    /* =========================================================================
+       GITHUB-SPEICHERUNG (privates Daten-Repository)
+       ========================================================================= */
+    const GH_KEY = 'bioforce_github';       // nur auf diesem Gerät: Repository + Token
+    const GH_FILE = 'bioforce-daten.json';
+    let storeReady = false, snap = null, ghTimer = null, ghBusy = false, ghAgain = false, ghLastError = '';
+
+    // Merkt sich, was neu, geändert oder gelöscht ist, damit Löschungen auf allen Geräten gelten
+    function takeSnapshot() {
+      const keys = new Set(), work = {};
+      ['christian', 'kristin'].forEach((pid) => {
+        const p = state.profiles[pid];
+        (p.history || []).forEach((w) => keys.add(`${pid}:h:${w.id}`));
+        (p.bodyweightLogs || []).forEach((w) => keys.add(`${pid}:b:${w.id}`));
+        const { updatedAt, ...aw } = p.activeWorkout;
+        work[pid] = { aw: JSON.stringify(aw), drafts: JSON.stringify(p.specialtyDrafts) };
+      });
+      (state.customExercises || []).forEach((e) => keys.add(`cex:${e.id}`));
+      Object.keys(state.photos || {}).forEach((id) => keys.add(`foto:${id}`));
+      return { keys, work };
+    }
+    function trackChanges() {
+      const now = takeSnapshot(), t = Date.now();
+      if (snap) {
+        snap.keys.forEach((k) => { if (!now.keys.has(k)) state.marks[k] = { t, gone: true }; });
+        now.keys.forEach((k) => { if (!snap.keys.has(k)) state.marks[k] = { t, gone: false }; });
+        ['christian', 'kristin'].forEach((pid) => {
+          if (now.work[pid].aw !== snap.work[pid].aw) state.profiles[pid].activeWorkout.updatedAt = t;
+          if (now.work[pid].drafts !== snap.work[pid].drafts) state.profiles[pid].draftsAt = t;
+        });
+      }
+      snap = now;
+    }
+
+    function ghConfig() {
+      try { return JSON.parse(localStorage.getItem(GH_KEY) || 'null'); } catch (e) { return null; }
+    }
+    async function ghApi(cfg, path, options = {}) {
+      return fetch(`https://api.github.com/repos/${cfg.repo}${path}`, {
+        ...options, cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${cfg.token}`, ...(options.headers || {}) }
+      });
+    }
+    function ghFail(res) {
+      const why = res.status === 401 ? 'Token ungültig oder abgelaufen'
+        : res.status === 403 ? 'Zugriff verweigert (Token-Rechte oder GitHub-Limit)'
+        : res.status === 404 ? 'Repository nicht gefunden oder Token hat keinen Zugriff'
+        : `GitHub-Fehler ${res.status}`;
+      const err = new Error(why); err.status = res.status; return err;
+    }
+    function toBase64(text) {
+      const bytes = new TextEncoder().encode(text);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+    const fromBase64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+
+    async function ghRead(cfg, path) {
+      const res = await ghApi(cfg, `/contents/${path}`);
+      if (res.status === 404) return null;
+      if (!res.ok) throw ghFail(res);
+      const meta = await res.json();
+      if (meta.content) return { sha: meta.sha, base64: meta.content.replace(/\s/g, '') };
+      // Dateien über 1 MB liefert GitHub nur als Rohdaten
+      const raw = await ghApi(cfg, `/contents/${path}`, { headers: { Accept: 'application/vnd.github.raw+json' } });
+      if (!raw.ok) throw ghFail(raw);
+      const bytes = new Uint8Array(await raw.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return { sha: meta.sha, base64: btoa(bin) };
+    }
+    async function ghWrite(cfg, path, base64, sha) {
+      const res = await ghApi(cfg, `/contents/${path}`, {
+        method: 'PUT', body: JSON.stringify({ message: `BioForce: ${path}`, content: base64, ...(sha ? { sha } : {}) })
+      });
+      if (!res.ok) throw ghFail(res);
+    }
+
+    // Gleiche Daten ergeben unabhängig von der Reihenfolge der Felder denselben Text
+    const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x));
+
+    function buildDoc() {
+      const profiles = {};
+      ['christian', 'kristin'].forEach((pid) => {
+        const p = state.profiles[pid];
+        profiles[pid] = { history: p.history, bodyweightLogs: p.bodyweightLogs, activeWorkout: p.activeWorkout, specialtyDrafts: p.specialtyDrafts, draftsAt: p.draftsAt || 0 };
+      });
+      return { app: 'BioForce Tracker', profiles, customExercises: state.customExercises, deletedDefaultIds: state.deletedDefaultIds, marks: state.marks };
+    }
+
+    function mergeRemote(doc) {
+      Object.entries(doc.marks || {}).forEach(([k, m]) => {
+        if (!k.startsWith('foto:') && m && (!state.marks[k] || m.t > state.marks[k].t)) state.marks[k] = { t: Number(m.t) || 0, gone: !!m.gone };
+      });
+      const gone = (k) => !!state.marks[k]?.gone;
+      const merge = (mine, theirs, prefix) => {
+        const map = new Map(mine.map((x) => [x.id, x]));
+        theirs.forEach((x) => {
+          const own = map.get(x.id);
+          if (!own || (x.updatedAt || 0) > (own.updatedAt || 0)) map.set(x.id, x);
+        });
+        return [...map.values()].filter((x) => !gone(prefix + x.id));
+      };
+      ['christian', 'kristin'].forEach((pid) => {
+        const mine = state.profiles[pid], theirs = normalizeProfile(doc.profiles?.[pid]);
+        const byDate = (a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id));
+        mine.history = merge(mine.history, theirs.history, `${pid}:h:`).sort(byDate);
+        mine.bodyweightLogs = merge(mine.bodyweightLogs, theirs.bodyweightLogs, `${pid}:b:`).sort(byDate);
+        const a = mine.activeWorkout, b = theirs.activeWorkout;
+        if ((b.updatedAt || 0) > (a.updatedAt || 0) || (!a.updatedAt && !b.updatedAt && !a.exercises.length && doc.profiles?.[pid])) mine.activeWorkout = b;
+        if ((theirs.draftsAt || 0) > (mine.draftsAt || 0)) { mine.specialtyDrafts = theirs.specialtyDrafts; mine.draftsAt = theirs.draftsAt; }
+      });
+      state.customExercises = merge(state.customExercises, cleanCustomExercises(doc.customExercises), 'cex:');
+      state.deletedDefaultIds = [...new Set([...state.deletedDefaultIds, ...(doc.deletedDefaultIds || [])])];
+    }
+
+    async function syncPhotos(cfg, remoteMarks) {
+      const keys = new Set([...Object.keys(state.photos).map((id) => `foto:${id}`), ...Object.keys(state.marks), ...Object.keys(remoteMarks)]);
+      let changed = false;
+      for (const key of keys) {
+        if (!key.startsWith('foto:')) continue;
+        const id = safeId(key.slice(5)), path = `fotos/${id}.jpg`;
+        const mine = state.marks[key] || (state.photos[id] ? { t: 1, gone: false } : null);
+        const theirs = remoteMarks[key];
+        const theirsNewer = theirs && (!mine || theirs.t > mine.t);
+        if (theirsNewer && theirs.gone) {
+          if (state.photos[id]) { await dbDeletePhoto(id); delete state.photos[id]; changed = true; }
+          state.marks[key] = { t: theirs.t, gone: true };
+        } else if (theirs && !theirs.gone && (theirsNewer || (!state.photos[id] && !mine?.gone))) {
+          const file = await ghRead(cfg, path);
+          if (!file) continue;
+          const url = `data:image/${file.base64.startsWith('iVBOR') ? 'png' : 'jpeg'};base64,${file.base64}`;
+          await dbPutPhoto(id, url); state.photos[id] = url; changed = true;
+          state.marks[key] = { t: theirs.t, gone: false };
+        } else if (mine && !mine.gone && state.photos[id] && (!theirs || mine.t > theirs.t)) {
+          const old = await ghRead(cfg, path);
+          await ghWrite(cfg, path, state.photos[id].split(',')[1], old?.sha);
+          state.marks[key] = mine;
+        } else if (mine?.gone) {
+          state.marks[key] = mine;
+        }
+      }
+      return changed;
+    }
+
+    function ghStatus(text, isError = false) {
+      const el = document.getElementById('gh-status');
+      if (el) { el.textContent = text; el.className = `text-xs font-semibold ${isError ? 'text-rose-400' : 'text-emerald-400'}`; }
+      // Fehler nur einmal melden, nicht bei jedem Versuch
+      if (isError && text !== ghLastError) showToast(`GitHub: ${text}`, 'error');
+      ghLastError = isError ? text : '';
+    }
+
+    async function ghSync() {
+      const cfg = ghConfig();
+      if (!cfg || !storeReady) return;
+      if (ghBusy) { ghAgain = true; return; }
+      ghBusy = true;
+      try {
+        ghStatus('Synchronisiere …');
+        for (let attempt = 1; ; attempt++) {
+          try {
+            const file = await ghRead(cfg, GH_FILE);
+            const doc = file ? JSON.parse(fromBase64(file.base64)) : null;
+            const photosChanged = await syncPhotos(cfg, doc?.marks || {});
+            trackChanges(); // eigene Änderungen festhalten, bevor fremde dazukommen
+            const before = stable(buildDoc());
+            if (doc) mergeRemote(doc);
+            const merged = buildDoc(), after = stable(merged);
+            snap = takeSnapshot();
+            persist(true);
+            if (photosChanged || before !== after) renderAll();
+            if (!doc || stable(doc) !== after) await ghWrite(cfg, GH_FILE, toBase64(JSON.stringify(merged)), file?.sha);
+            break;
+          } catch (err) {
+            // anderes Gerät hat gleichzeitig geschrieben: neu laden und nochmal
+            if (attempt >= 3 || (err.status !== 409 && err.status !== 422)) throw err;
+          }
+        }
+        ghStatus(`Auf GitHub gespeichert (${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr)`);
+      } catch (err) {
+        ghStatus(err instanceof TypeError ? 'Offline – wird später übertragen' : err.message, !(err instanceof TypeError));
+      } finally {
+        ghBusy = false;
+        if (ghAgain) { ghAgain = false; scheduleSync(); }
+      }
+    }
+    function scheduleSync() {
+      if (!ghConfig()) return;
+      clearTimeout(ghTimer);
+      ghTimer = setTimeout(ghSync, 4000);
+    }
+
+    async function connectGithub() {
+      const repo = document.getElementById('gh-repo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/(\.git)?\/*$/, '');
+      const token = document.getElementById('gh-token').value.trim() || ghConfig()?.token || '';
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) return ghStatus('Bitte „name/repository“ und Token eingeben.', true);
+      try {
+        const res = await ghApi({ repo, token }, '');
+        if (!res.ok) throw ghFail(res);
+        if (!(await res.json()).private) throw new Error('Dieses Repository ist öffentlich. Bitte ein privates verwenden.');
+        localStorage.setItem(GH_KEY, JSON.stringify({ repo, token }));
+        document.getElementById('gh-token').value = '';
+        // laufendes Training dieses Geräts nicht durch einen älteren Stand ersetzen
+        Object.values(state.profiles).forEach((p) => { if (p.activeWorkout.exercises.length && !p.activeWorkout.updatedAt) p.activeWorkout.updatedAt = Date.now(); });
+        renderGithubForm();
+        await ghSync();
+      } catch (err) { ghStatus(err instanceof TypeError ? 'Keine Verbindung zu GitHub.' : err.message, true); }
+    }
+    function disconnectGithub() {
+      localStorage.removeItem(GH_KEY);
+      clearTimeout(ghTimer);
+      renderGithubForm();
+      ghStatus('Getrennt. Daten werden nur noch in diesem Browser gespeichert.');
+    }
+    function renderGithubForm() {
+      const cfg = ghConfig();
+      document.getElementById('gh-repo').value = cfg?.repo || '';
+      document.getElementById('gh-token').placeholder = cfg ? 'Token gespeichert' : 'github_pat_…';
+      if (!cfg) ghStatus('Nicht verbunden – Daten liegen nur in diesem Browser.', false);
+    }
+    window.addEventListener('online', () => ghSync());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) ghSync(); else if (ghTimer) { clearTimeout(ghTimer); ghSync(); } });
 
     function renderAll() {
       syncWorkoutMeta();
@@ -2740,6 +3000,8 @@
         switchProfile(state.activeProfile);
         switchTab(state.activeTab);
         updateTimerUI();
+        renderGithubForm();
+        ghSync();
       } catch (err) {
         console.error('Init-Fehler:', err);
       }
