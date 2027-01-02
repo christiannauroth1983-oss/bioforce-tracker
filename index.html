@@ -462,9 +462,6 @@
             <button type="button" onclick="mergeDuplicatesManually()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 cursor-pointer">
               🧹 Duplikate prüfen &amp; zusammenführen
             </button>
-            <button type="button" onclick="loadSampleProgressData()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-tnt-500/15 hover:bg-tnt-500/25 border border-tnt-500/30 text-tnt-400 cursor-pointer">
-              Demo
-            </button>
           </div>
         </div>
 
@@ -2413,25 +2410,6 @@
     }
     function hideTooltip() { document.getElementById('progress-tooltip').classList.add('hidden'); }
 
-    function loadSampleProgressData() {
-      openConfirmModal('Demo-Daten laden?', 'Zwei erfundene Trainings werden in den echten Verlauf des aktiven Profils geschrieben.', 'Demo laden', insertSampleData);
-    }
-    function insertSampleData() {
-      const p = curProfile(), f = state.activeProfile === 'kristin' ? 0.65 : 1;
-      const rLbs = (v) => Math.round((v * f) / 2.5) * 2.5;
-      const demos = [
-        { id: 'demo-1-' + state.activeProfile, date: '2026-12-12', title: 'Demo #1', sets: [{ ex: 'ex-103', name: 'Dips', lbs: rLbs(25), reps: 15 }, { ex: 'ex-81', name: 'Bizeps-Curls stehend', lbs: rLbs(30), reps: 15 }] },
-        { id: 'demo-2-' + state.activeProfile, date: '2026-12-18', title: 'Demo #2', sets: [{ ex: 'ex-103', name: 'Dips', lbs: rLbs(30), reps: 12 }, { ex: 'ex-81', name: 'Bizeps-Curls stehend', lbs: rLbs(35), reps: 12 }] },
-      ];
-      demos.forEach((d) => {
-        if (!p.history.some((h) => h.id === d.id)) {
-          const sets = d.sets.map((s) => ({ id: uid(), exerciseId: s.ex, exerciseName: s.name, lbs: s.lbs, kg: lbsToKg(s.lbs), reps: s.reps }));
-          p.history.push({ id: d.id, date: d.date, title: d.title, sets, totalVolumeKg: Math.round(sets.reduce((sum, s) => sum + s.kg * s.reps, 0)) });
-        }
-      });
-      hiddenLines.clear(); saveStore(true); renderProgress(); renderHistory(); showToast('Demo-Daten geladen!', 'success');
-    }
-
     function renderProgress() {
       const toggle = document.getElementById('hide-zero-kg-toggle');
       if (toggle) toggle.checked = state.hideZeroKg;
@@ -2479,7 +2457,7 @@
           <div class="bg-surface-850 rounded-xl p-2.5 border border-surface-700"><span class="text-[10px] text-slate-400">Steigerung</span><p class="text-lg font-extrabold text-slate-300">—</p></div>
           <div class="bg-surface-850 rounded-xl p-2.5 border border-surface-700"><span class="text-[10px] text-slate-400">Tage</span><p class="text-lg font-extrabold text-white">0</p></div>`;
         legendEl.innerHTML = ''; cardsEl.innerHTML = ''; document.getElementById('progress-line-count').textContent = '0/0 sichtbar';
-        chartEl.innerHTML = `<div class="border border-dashed border-surface-700 rounded-2xl p-6 text-center space-y-2.5"><p class="text-xs font-bold text-white">Noch keine Trainings gespeichert</p><button type="button" onclick="loadSampleProgressData()" class="px-4 py-2 rounded-xl text-xs font-bold bg-tnt-500 text-slate-950 cursor-pointer">Demo laden</button></div>`;
+        chartEl.innerHTML = `<div class="border border-dashed border-surface-700 rounded-2xl p-6 text-center space-y-2.5"><p class="text-xs font-bold text-white">Noch keine Trainings gespeichert</p></div>`;
         return;
       }
 
