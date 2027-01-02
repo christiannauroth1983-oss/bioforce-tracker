@@ -4,8 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>BioForce Tracker v4.7 DE — Finnlo Bio Force HAM-3842</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -531,6 +530,7 @@
             <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
           </label>
           <button type="button" onclick="exportCSV()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">⬇ CSV exportieren</button>
+          <button type="button" onclick="undoLastImport()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-surface-800 hover:bg-surface-700 border border-surface-600 text-slate-200 cursor-pointer">↩ Letzten Import rückgängig</button>
         </div>
       </div>
 
@@ -984,7 +984,8 @@
       const num = i + 1, week = Math.floor(i / 4) + 1, r = PLAN_ROTATION[i % 4];
       const restSec = week === 1 ? 45 : 60;
       const scheme = week === 1 ? '2–3 × 15 Wdh.' : week <= 4 ? '4 × 12 Wdh.' : week <= 6 ? '5 × 8 Wdh.' : week === 7 ? '10 / 15 / 20 Wdh.' : 'Pyramide 15-10-8-6-15';
-      return { num, week, title: `Woche ${week} – Training #${num}`, subtitle: r.sub, restSec, hasSupersets: num >= 16, scheme, exerciseIds: r.ids };
+      const repList = week === 1 ? [15, 15] : week <= 4 ? [12, 12, 12, 12] : week <= 6 ? [8, 8, 8, 8, 8] : week === 7 ? [10, 15, 20] : [15, 10, 8, 6, 15];
+      return { num, week, repList, title: `Woche ${week} – Training #${num}`, subtitle: r.sub, restSec, hasSupersets: num >= 16, scheme, exerciseIds: r.ids };
     });
 
     /* =========================================================================
@@ -1149,18 +1150,46 @@
       }
       return p;
     }
+    
+    const safeId = (v) => String(v ?? '').replace(/[^\w-]/g, '_') || uid();
+    const num = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+
+    // Macht Daten aus Speicher/Import unschädlich: IDs landen in onclick-Attributen, Zahlen direkt im HTML.
+    function cleanCustomExercises(list) {
+      return (Array.isArray(list) ? list : []).filter((e) => e && e.name).map((e) => ({
+        ...e, id: safeId(e.id), num: e.num ? num(e.num) : null, name: String(e.name), isCustom: true
+      }));
+    }
+    function cleanSet(s) {
+      const out = { ...s, id: safeId(s.id), reps: num(s.reps) };
+      if (s.exerciseId !== undefined) out.exerciseId = safeId(s.exerciseId);
+      if (s.lbs !== undefined) out.lbs = num(s.lbs);
+      if (s.kg !== undefined) out.kg = num(s.kg);
+      return out;
+    }
+
     function normalizeProfile(p) {
-      if (!p || typeof p !== 'object') return createEmptyProfile();
+      const empty = createEmptyProfile();
+      if (!p || typeof p !== 'object') return empty;
+      const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+      const drafts = {};
+      ['abs', 'pushups', 'kettlebell'].forEach((type) => {
+        const saved = list(p.specialtyDrafts?.[type]);
+        drafts[type] = empty.specialtyDrafts[type].map((def) => {
+          const d = saved.find((x) => x.id === def.id);
+          return d ? { id: def.id, sets: num(d.sets) || def.sets, reps: num(d.reps) || def.reps, weightKg: num(d.weightKg), done: !!d.done } : def;
+        });
+      });
+      const aw = p.activeWorkout && Array.isArray(p.activeWorkout.exercises) ? p.activeWorkout : empty.activeWorkout;
       return {
-        history: Array.isArray(p.history) ? p.history : [],
-        bodyweightLogs: Array.isArray(p.bodyweightLogs) ? p.bodyweightLogs : [],
+        history: list(p.history).map((w) => ({ ...w, id: safeId(w.id), totalVolumeKg: num(w.totalVolumeKg), sets: list(w.sets).map(cleanSet) })),
+        bodyweightLogs: list(p.bodyweightLogs).map((w) => ({
+          ...w, id: safeId(w.id),
+          items: list(w.items).map((it) => ({ ...it, sets: num(it.sets), reps: num(it.reps), weightKg: it.weightKg == null ? null : num(it.weightKg) }))
+        })),
         lastAiExercises: Array.isArray(p.lastAiExercises) ? p.lastAiExercises : [],
-        specialtyDrafts: p.specialtyDrafts && p.specialtyDrafts.abs && p.specialtyDrafts.pushups && p.specialtyDrafts.kettlebell
-          ? p.specialtyDrafts
-          : { abs: createEmptySpecialtyDraft('abs'), pushups: createEmptySpecialtyDraft('pushups'), kettlebell: createEmptySpecialtyDraft('kettlebell') },
-        activeWorkout: p.activeWorkout && Array.isArray(p.activeWorkout.exercises)
-          ? p.activeWorkout
-          : createEmptyProfile().activeWorkout,
+        specialtyDrafts: drafts,
+        activeWorkout: { ...aw, exercises: list(aw.exercises).map((b) => ({ ...b, exerciseId: safeId(b.exerciseId), sets: list(b.sets).map(cleanSet) })) },
       };
     }
 
@@ -1184,33 +1213,35 @@
       return renamed;
     }
 
-    async function loadAndMigrateStore() {
-      let loaded = null;
+    
+    function readStore(key) {
       try {
-        const raw = localStorage.getItem(STORE_KEY);
-        if (raw) loaded = JSON.parse(raw);
-      } catch (e) {}
+        const data = JSON.parse(localStorage.getItem(key) || 'null');
+        return data && data.profiles ? data : null;
+      } catch (e) { return null; }
+    }
 
-      if (!loaded || !loaded.profiles) {
-        for (const oldKey of LEGACY_KEYS) {
-          try {
-            const oldRaw = localStorage.getItem(oldKey);
-            if (!oldRaw) continue;
-            const parsed = JSON.parse(oldRaw);
-            if (parsed && parsed.profiles) {
-              loaded = parsed;
-              showToast(`Daten aus „${oldKey}“ übernommen!`, 'success');
-              break;
-            }
-          } catch (e) {}
+    async function loadAndMigrateStore() {
+      let loaded = readStore(STORE_KEY);
+
+      if (!loaded) {
+        // Reihenfolge: Auto-Backup, dann alte Versionen
+        for (const key of [BACKUP_KEY, ...LEGACY_KEYS]) {
+          loaded = readStore(key);
+          if (loaded) { showToast(`Daten aus „${key}“ wiederhergestellt!`, 'success'); break; }
         }
+        // Unlesbaren Stand aufheben, bevor er überschrieben wird
+        try {
+          const broken = localStorage.getItem(STORE_KEY);
+          if (broken) localStorage.setItem(STORE_KEY + '_defekt', broken);
+        } catch (e) {}
       }
 
-      if (loaded && loaded.profiles) {
+      if (loaded) {
         state.activeProfile = loaded.activeProfile === 'kristin' ? 'kristin' : 'christian';
         state.activeTab = loaded.activeTab || 'workout';
         state.hideZeroKg = loaded.hideZeroKg !== false;
-        state.customExercises = Array.isArray(loaded.customExercises) ? loaded.customExercises : [];
+        state.customExercises = cleanCustomExercises(loaded.customExercises);
         state.deletedDefaultIds = Array.isArray(loaded.deletedDefaultIds) ? loaded.deletedDefaultIds : [];
         state.profiles = {
           christian: normalizeProfile(loaded.profiles.christian),
@@ -1220,8 +1251,20 @@
 
       try { state.photos = await dbLoadAllPhotos(); } catch (e) { state.photos = {}; }
       normalizeAllData(state);
-      saveStore(true);
+      saveStore(!!loaded);
+      // Bittet den Browser, die Daten nicht automatisch zu löschen
+      navigator.storage?.persist?.().catch(() => {});
     }
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key !== STORE_KEY || !ev.newValue) return;
+      const data = readStore(STORE_KEY);
+      if (!data) return;
+      state.customExercises = cleanCustomExercises(data.customExercises);
+      state.deletedDefaultIds = data.deletedDefaultIds || [];
+      state.profiles = { christian: normalizeProfile(data.profiles.christian), kristin: normalizeProfile(data.profiles.kristin) };
+      renderAll();
+    });
 
     function saveStore(makeBackup = false) {
       const payload = {
@@ -1300,6 +1343,11 @@
       document.querySelectorAll('.profile-inline-name').forEach((el) => { el.textContent = lbl; });
 
       hiddenLines.clear();
+      if (state.lastAiPlan && state.lastAiPlan.profile !== state.activeProfile) {
+        state.lastAiPlan = null;
+        document.getElementById('ai-result-container').classList.add('hidden');
+        document.getElementById('ai-status-text').textContent = '';
+      }
       saveStore();
       renderAll();
     }
@@ -1333,42 +1381,68 @@
       }
     }
 
-    let timer = { rem: 60, total: 60, running: false, id: null };
+    let timer = { rem: 60, total: 60, running: false, id: null, endAt: 0 };
+
     function updateTimerUI() {
       const m = String(Math.floor(timer.rem / 60)).padStart(2, '0');
       const s = String(timer.rem % 60).padStart(2, '0');
       document.getElementById('timer-display').textContent = `${m}:${s}`;
       document.getElementById('timer-toggle-btn').textContent = timer.running ? 'Pause' : 'Start';
     }
-    function playBeep() {
+    
+    let audioCtx = null, wakeLock = null;
+
+    // iOS erlaubt Ton nur, wenn der AudioContext direkt nach einem Tipp geöffnet wurde
+    function unlockAudio() {
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.value = 880; g.gain.value = 0.12;
-        o.connect(g); g.connect(ctx.destination);
-        o.start(); setTimeout(() => { o.stop(); ctx.close(); }, 250);
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state !== 'running') audioCtx.resume();
       } catch (e) {}
     }
-    function startPresetTimer(sec) {
-      clearInterval(timer.id);
-      timer.total = sec; timer.rem = sec; timer.running = true;
+    function playBeep() {
+      try {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 880; g.gain.value = 0.12;
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + 0.3);
+      } catch (e) {}
+      navigator.vibrate?.(300);
+    }
+    async function keepScreenOn(on) {
+      try {
+        if (on && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock?.request('screen');
+        else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+      } catch (e) {}
+    }
+    function stopTimer() {
+      timer.running = false; clearInterval(timer.id); keepScreenOn(false);
+    }
+    // Restzeit aus der Uhrzeit berechnen: bleibt auch nach Bildschirmsperre korrekt
+    function tickTimer() {
+      if (!timer.running) return;
+      timer.rem = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
+      if (!timer.rem) { stopTimer(); playBeep(); showToast('Pause beendet – nächster Satz!', 'success'); }
       updateTimerUI();
-      timer.id = setInterval(() => {
-        timer.rem -= 1;
-        if (timer.rem <= 0) {
-          timer.rem = 0; timer.running = false; clearInterval(timer.id);
-          playBeep(); showToast('Pause beendet – nächster Satz!', 'success');
-        }
-        updateTimerUI();
-      }, 1000);
     }
+    function runTimer(sec) {
+      clearInterval(timer.id);
+      unlockAudio();
+      timer.rem = sec; timer.running = true; timer.endAt = Date.now() + sec * 1000;
+      timer.id = setInterval(tickTimer, 250);
+      keepScreenOn(true);
+      updateTimerUI();
+    }
+    function startPresetTimer(sec) { timer.total = sec; runTimer(sec); }
     function toggleRestTimer() {
-      if (timer.running) { timer.running = false; clearInterval(timer.id); updateTimerUI(); }
-      else startPresetTimer(timer.rem > 0 ? timer.rem : timer.total);
+      if (timer.running) { tickTimer(); stopTimer(); updateTimerUI(); }
+      else runTimer(timer.rem > 0 ? timer.rem : timer.total);
     }
-    function resetRestTimer() {
-      timer.running = false; clearInterval(timer.id); timer.rem = timer.total; updateTimerUI();
-    }
+    function resetRestTimer() { stopTimer(); timer.rem = timer.total; updateTimerUI(); }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || !timer.running) return;
+      tickTimer();
+      if (timer.running) keepScreenOn(true);
+    });
 
     /* =========================================================================
        9. VOLLBILD FOTO-ZOOM-LIGHTBOX & SVG-GRAFIK
@@ -1390,16 +1464,8 @@
         src = await dbGetPhoto(exId);
         if (src) state.photos[exId] = src;
       }
-      const ex = findExercise(exId);
-      if (!src && getPdfMappingForExercise(ex)) {
-        showToast('Lade Übungsbild aus Anleitung...', 'info');
-        src = await renderExerciseFromPdf(exId, true);
-        if (!src) {
-          showToast('anleitung.pdf nicht im GitHub-Repo gefunden.', 'error');
-          return;
-        }
-      }
       if (!src) return;
+      const ex = findExercise(exId);
       document.getElementById('lightbox-title').textContent = ex ? `${ex.num ? '#' + ex.num + ' ' : ''}${ex.name}` : 'Übungsfoto';
       document.getElementById('lightbox-img').src = src;
       lb.scale = 1; lb.x = 0; lb.y = 0; lb.dragging = false;
@@ -1438,7 +1504,21 @@
         else { lb.scale = 2; lb.x = 0; lb.y = 0; updateLightboxTransform(true); }
       });
 
+      const fingers = new Map();
+      let pinch = null;
+      const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+      const release = (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; };
+      window.addEventListener('pointerup', release);
+      window.addEventListener('pointercancel', release);
+
       stage.addEventListener('pointerdown', (e) => {
+        if (e.isPrimary) { fingers.clear(); pinch = null; }
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (fingers.size === 2) {
+          pinch = { dist: spread() || 1, scale: lb.scale };
+          lb.dragging = false; lb.lastTap = 0;
+          return;
+        }
         const now = Date.now();
         if (e.target === img && now - lb.lastTap < 280) {
           lb.lastTap = 0;
@@ -1455,6 +1535,12 @@
       });
 
       stage.addEventListener('pointermove', (e) => {
+        if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch && fingers.size === 2) {
+          lb.scale = Math.min(4, Math.max(1, (pinch.scale * spread()) / pinch.dist));
+          if (lb.scale === 1) { lb.x = 0; lb.y = 0; }
+          return updateLightboxTransform(false);
+        }
         if (!lb.dragging || lb.scale <= 1) return;
         lb.x = e.clientX - lb.startX;
         lb.y = e.clientY - lb.startY;
@@ -1471,139 +1557,6 @@
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closePhotoLightbox();
       });
-    }
-
-    /* =========================================================================
-       9b. PDF-ANLEITUNG: AUTOMATISCHE VORSCHAUBILDER & VOLLBILD-ZOOM (110 ÜBUNGEN)
-       ========================================================================= */
-    const PDF_CANDIDATE_URLS = ['./anleitung.pdf', './Bedienungsanleitung_Finnlo_HAM-3842_DE_01.pdf'];
-    let pdfDocPromise = null;
-    let pdfLoadFailed = false;
-    const pdfThumbCache = {};
-    const pdfHiResCache = {};
-    const pdfRenderQueue = new Set();
-
-    function getPdfMappingForExercise(ex) {
-      if (!ex || !ex.num || ex.num < 1 || ex.num > 110) return null;
-      const n = ex.num;
-      if (n <= 30) return { page: 44 + Math.floor((n - 1) / 3), slot: (n - 1) % 3 };
-      if (n === 31) return { page: 54, slot: 0 };
-      if (n <= 58) return { page: 55 + Math.floor((n - 32) / 3), slot: (n - 32) % 3 };
-      if (n === 59) return { page: 64, slot: 0 };
-      if (n <= 80) return { page: 65 + Math.floor((n - 60) / 3), slot: (n - 60) % 3 };
-      if (n <= 83) return { page: 73, slot: n - 81 }; // Seite 72/73 im Original-PDF vertauscht
-      if (n <= 86) return { page: 72, slot: n - 84 };
-      if (n <= 104) return { page: 74 + Math.floor((n - 87) / 3), slot: (n - 87) % 3 };
-      if (n === 105) return { page: 80, slot: 0 };
-      if (n <= 108) return { page: 81, slot: n - 106 };
-      return { page: 82, slot: n - 109 };
-    }
-
-    async function getManualPdfDoc() {
-      if (pdfLoadFailed) return null;
-      if (pdfDocPromise) return pdfDocPromise;
-      if (typeof pdfjsLib === 'undefined') { pdfLoadFailed = true; return null; }
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      pdfDocPromise = (async () => {
-        for (const url of PDF_CANDIDATE_URLS) {
-          try {
-            const doc = await pdfjsLib.getDocument({ url, disableAutoFetch: true, disableStream: false }).promise;
-            return doc;
-          } catch (e) {}
-        }
-        pdfLoadFailed = true;
-        return null;
-      })();
-      return pdfDocPromise;
-    }
-
-    async function renderExerciseFromPdf(exId, hiRes = false) {
-      const cache = hiRes ? pdfHiResCache : pdfThumbCache;
-      if (cache[exId]) return cache[exId];
-      const ex = findExercise(exId);
-      const map = getPdfMappingForExercise(ex);
-      if (!map) return null;
-      const doc = await getManualPdfDoc();
-      if (!doc) return null;
-
-      try {
-        const page = await doc.getPage(map.page);
-        const scale = hiRes ? 2.2 : 0.75;
-        const viewport = page.getViewport({ scale });
-
-        const fullCanvas = document.createElement('canvas');
-        fullCanvas.width = viewport.width;
-        fullCanvas.height = viewport.height;
-        const fullCtx = fullCanvas.getContext('2d');
-        await page.render({ canvasContext: fullCtx, viewport }).promise;
-
-        // Jede Übungsseite hat oben eine Kopfzeile (~7%) und darunter 3 gleich hohe Übungs-Blöcke (~30% je Block)
-        const headerFrac = 0.065;
-        const bodyFrac = 0.90;
-        const slotH = (viewport.height * bodyFrac) / 3;
-        const sy = Math.max(0, Math.floor(viewport.height * headerFrac + map.slot * slotH));
-        const sh = Math.min(viewport.height - sy, Math.ceil(slotH));
-
-        const cropCanvas = document.createElement('canvas');
-        cropCanvas.width = viewport.width;
-        cropCanvas.height = sh;
-        const cropCtx = cropCanvas.getContext('2d');
-        cropCtx.fillStyle = '#ffffff';
-        cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
-        cropCtx.drawImage(fullCanvas, 0, sy, viewport.width, sh, 0, 0, viewport.width, sh);
-
-        const dataUrl = cropCanvas.toDataURL('image/jpeg', hiRes ? 0.9 : 0.75);
-        cache[exId] = dataUrl;
-        return dataUrl;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    let pdfThumbObserver = null;
-    function observePdfThumbnails() {
-      if (pdfLoadFailed) return;
-      if (!pdfThumbObserver && 'IntersectionObserver' in window) {
-        pdfThumbObserver = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            const el = entry.target;
-            const exId = el.getAttribute('data-pdf-ex');
-            pdfThumbObserver.unobserve(el);
-            if (!exId || state.photos[exId]) return;
-            loadPdfThumbnailIntoElement(el, exId);
-          });
-        }, { rootMargin: '200px' });
-      }
-      document.querySelectorAll('[data-pdf-ex]').forEach((el) => {
-        const exId = el.getAttribute('data-pdf-ex');
-        if (!exId || state.photos[exId]) return;
-        if (pdfThumbCache[exId]) {
-          applyPdfThumbHtml(el, exId, pdfThumbCache[exId]);
-        } else if (pdfThumbObserver) {
-          pdfThumbObserver.observe(el);
-        } else {
-          loadPdfThumbnailIntoElement(el, exId);
-        }
-      });
-    }
-
-    function applyPdfThumbHtml(el, exId, dataUrl) {
-      const ex = findExercise(exId);
-      el.innerHTML = `<div class="relative w-full h-full bg-white">
-        <img src="${dataUrl}" alt="${esc(ex ? ex.name : exId)}" class="w-full h-full object-cover object-left" />
-        <span style="pointer-events:none;" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 border border-white/20 text-[9px] font-bold text-white leading-none">🔍 Zoom</span>
-      </div>`;
-    }
-
-    async function loadPdfThumbnailIntoElement(el, exId) {
-      if (pdfRenderQueue.has(exId)) return;
-      pdfRenderQueue.add(exId);
-      const dataUrl = await renderExerciseFromPdf(exId, false);
-      pdfRenderQueue.delete(exId);
-      if (dataUrl && el.isConnected && !state.photos[exId]) {
-        applyPdfThumbHtml(el, exId, dataUrl);
-      }
     }
 
     function getBioForceSVG(zone) {
@@ -1632,21 +1585,11 @@
           <span style="pointer-events:none;" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 border border-white/20 text-[9px] font-bold text-white leading-none">🔍 Zoom</span>
         </div>`;
       }
-      if (getPdfMappingForExercise(ex)) {
-        if (pdfThumbCache[ex.id]) {
-          return `<div class="relative w-full h-full bg-white" data-pdf-ex="${ex.id}">
-            <img src="${pdfThumbCache[ex.id]}" alt="${esc(ex.name)}" class="w-full h-full object-cover object-left" />
-            <span style="pointer-events:none;" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 border border-white/20 text-[9px] font-bold text-white leading-none">🔍 Zoom</span>
-          </div>`;
-        }
-        return `<div class="relative w-full h-full" data-pdf-ex="${ex.id}">${getBioForceSVG(ex.zone)}</div>`;
-      }
       return getBioForceSVG(ex.zone);
     }
 
     function onVisualClick(exId) {
-      const ex = findExercise(exId);
-      if (state.photos[exId] || getPdfMappingForExercise(ex)) openPhotoLightbox(exId);
+      if (state.photos[exId]) openPhotoLightbox(exId);
       else triggerPhotoUpload(exId);
     }
 
@@ -1737,6 +1680,7 @@
       const startReps = best ? best.reps : (ex?.defaultReps || 12);
       const setsCount = ex?.defaultSets && ex.isCustom ? ex.defaultSets : 1;
 
+      if (!aw.exercises.length) { aw.date = getTodayISO(); syncWorkoutMeta(); }
       aw.exercises.push({
         exerciseId: exId,
         sets: Array.from({ length: setsCount }, () => ({ id: uid(), lbs: startLbs, reps: startReps, done: false }))
@@ -1961,10 +1905,18 @@
           <button type="button" onclick="addSetToExercise(${exIdx})" class="w-full py-2 rounded-xl text-xs font-bold bg-surface-850 hover:bg-surface-800 border border-dashed border-surface-600 text-slate-200 cursor-pointer">+ Satz hinzufügen</button>
         </div>`;
       }).join('');
-      observePdfThumbnails();
     }
 
     function finishAndSaveWorkout() {
+      const sets = curProfile().activeWorkout.exercises.flatMap((b) => b.sets);
+      const done = sets.filter((s) => s.done).length;
+      if (done && done < sets.length) {
+        return openConfirmModal('Nur abgehakte Sätze speichern?', `${sets.length - done} von ${sets.length} Sätzen sind nicht abgehakt und werden nicht gespeichert.`, `${done} Sätze speichern`, () => storeWorkout(true));
+      }
+      storeWorkout(false);
+    }
+
+    function storeWorkout(onlyDone) {
       updateSessionMeta();
       const p = curProfile(), aw = p.activeWorkout, flatSets = [];
       aw.exercises.forEach((blk) => {
@@ -1972,7 +1924,7 @@
         const name = normalizeExerciseName(ex ? ex.name : blk.exerciseId);
         blk.sets.forEach((s) => {
           const lbs = parseFloat(s.lbs) || 0, kg = lbsToKg(lbs), reps = parseInt(s.reps, 10) || 0;
-          if (reps > 0) flatSets.push({ id: uid(), exerciseId: blk.exerciseId, exerciseName: name, lbs, kg, reps });
+          if (reps > 0 && (!onlyDone || s.done)) flatSets.push({ id: uid(), exerciseId: blk.exerciseId, exerciseName: name, lbs, kg, reps });
         });
       });
       if (!flatSets.length) return showToast('Bitte zuerst mindestens einen Satz erfassen.', 'error');
@@ -2019,38 +1971,39 @@
         return true;
       });
 
-      const fresh = fisherYatesShuffle(pool.filter((e) => !recentSet.has(e.id)));
-      const used = fisherYatesShuffle(pool.filter((e) => recentSet.has(e.id)));
-      const orderedPool = [...fresh, ...used];
 
       const targetCount = durationMin <= 15 ? 4 : durationMin <= 30 ? 6 : durationMin <= 45 ? 8 : 10;
       const setsPerEx = durationMin <= 15 ? 2 : 3;
+      const setupKey = (e) => `Sitz: ${e.seat} | Beinstrecker: ${e.legExt} | Zubehör: ${e.accessory}`;
 
-      const grouped = new Map();
-      orderedPool.forEach((ex) => {
-        const key = `Sitz: ${ex.seat} | Beinstrecker: ${ex.legExt} | Zubehör: ${ex.accessory}`;
-        if (!grouped.has(key)) grouped.set(key, []);
-        grouped.get(key).push(ex);
-      });
-
-      const groupEntries = fisherYatesShuffle([...grouped.entries()]).sort((a, b) => b[1].length - a[1].length);
-      const blocks = [], selectedIds = [];
-
-      for (const [setupHint, list] of groupEntries) {
-        if (selectedIds.length >= targetCount) break;
-        const need = targetCount - selectedIds.length;
-        const pick = list.slice(0, Math.min(need, Math.max(2, Math.min(4, list.length))));
-        if (pick.length) {
-          blocks.push({
-            blockTitle: `Block ${blocks.length + 1} – ${blocks.length === 0 ? 'Start-Setup (kein Umbau)' : 'Umbau'}`,
-            setupHint,
-            exercises: pick.map((ex) => ({ exerciseId: ex.id, name: ex.name, sets: setsPerEx, reps: 12 }))
-          });
-          selectedIds.push(...pick.map((e) => e.id));
-        }
+      // Reihum je Muskelgruppe eine Übung: erst frische, darunter solche mit schon genutztem Aufbau
+      const groups = fisherYatesShuffle([...new Set(pool.map((e) => e.muscleGroup))]);
+      const chosen = [], usedSetups = new Set();
+      let rest = fisherYatesShuffle(pool);
+      const score = (e) => (recentSet.has(e.id) ? 2 : 0) + (usedSetups.has(setupKey(e)) ? 0 : 1);
+      for (let i = 0; chosen.length < targetCount && rest.length; i++) {
+        const cand = rest.filter((e) => e.muscleGroup === groups[i % groups.length]).sort((a, b) => score(a) - score(b))[0];
+        if (!cand) continue;
+        chosen.push(cand);
+        usedSetups.add(setupKey(cand));
+        rest = rest.filter((e) => e !== cand);
       }
 
-      p.lastAiExercises = selectedIds;
+      const grouped = new Map();
+      chosen.forEach((e) => {
+        const key = setupKey(e);
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(e);
+      });
+      // sortiert nach Aufbau, damit Sitz/Beinstrecker möglichst selten umgebaut werden
+      const blocks = [...grouped.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([setupHint, list], i) => ({
+        blockTitle: `Block ${i + 1} – ${i === 0 ? 'Start-Setup' : 'Umbau'}`,
+        setupHint,
+        exercises: list.map((ex) => ({ exerciseId: ex.id, name: ex.name, sets: setsPerEx, reps: 12 }))
+      }));
+      const selectedIds = chosen.map((e) => e.id);
+
+    p.lastAiExercises = selectedIds;
       saveStore();
       return {
         title: `${focus} (${durationMin} Min.)`,
@@ -2077,6 +2030,7 @@
           const compact = fisherYatesShuffle(allExercises()).slice(0, 45).map((e) => ({ id: e.id, name: e.name, cat: e.muscleGroup, seat: e.seat, legExt: e.legExt, acc: e.accessory }));
           const prompt = `Erstelle einen Finnlo Bio Force Trainingsplan auf Deutsch. Fokus: ${focus}, Dauer: ${durationMin} Min. Gruppiere Übungen mit identischem Setup (seat, legExt, acc) direkt hintereinander (minimaler Umbau). Vermeide diese zuletzt genutzten IDs: ${JSON.stringify(curProfile().lastAiExercises || [])}. Nutze NUR IDs aus: ${JSON.stringify(compact)}. Antworte als JSON: {"title":"...","note":"...","blocks":[{"blockTitle":"...","setupHint":"...","exercises":[{"exerciseId":"ex-32","name":"Bankdrücken","sets":3,"reps":12}]}]}`;
           const res = await fetch(apiUrl, {
+            signal: AbortSignal.timeout?.(12000),
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
@@ -2085,7 +2039,12 @@
             const data = await res.json();
             const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
             const parsed = txt ? JSON.parse(txt) : null;
-            if (parsed && Array.isArray(parsed.blocks) && parsed.blocks.length) {
+            if (parsed && Array.isArray(parsed.blocks)) {
+              parsed.blocks = parsed.blocks.map((b) => ({ ...b, exercises: (b.exercises || []).filter((x) => findExercise(x.exerciseId))
+                .map((x) => ({ exerciseId: x.exerciseId, name: findExercise(x.exerciseId).name, sets: Math.min(10, parseInt(x.sets, 10) || 3), reps: Math.min(100, parseInt(x.reps, 10) || 12) })) }))
+                .filter((b) => b.exercises.length);
+            }
+            if (parsed && parsed.blocks?.length) {
               plan = parsed;
               usedGemini = true;
               curProfile().lastAiExercises = parsed.blocks.flatMap((b) => (b.exercises || []).map((e) => e.exerciseId));
@@ -2096,6 +2055,7 @@
       }
 
       if (!plan) plan = buildLocalVariedPlan(focus, durationMin);
+      plan.profile = state.activeProfile;
       state.lastAiPlan = plan;
 
       const totalEx = plan.blocks.reduce((s, b) => s + (b.exercises || []).length, 0);
@@ -2180,7 +2140,7 @@
       aw.date = getTodayISO(); aw.title = wk.title; aw.notes = `${wk.scheme} • ${wk.restSec}s Pause`;
       aw.exercises = wk.exerciseIds.map((exId) => {
         const best = getBestSetFromHistory(exId);
-        return { exerciseId: exId, sets: [{ id: uid(), lbs: best ? best.lbs : 30, reps: best ? best.reps : 12, done: false }] };
+        return { exerciseId: exId, sets: wk.repList.map((reps) => ({ id: uid(), lbs: best ? best.lbs : 30, reps, done: false })) };
       });
       timer.total = wk.restSec; timer.rem = wk.restSec; updateTimerUI();
       saveStore(); syncWorkoutMeta(); renderActiveWorkout(); switchTab('workout');
@@ -2290,6 +2250,10 @@
     }
 
     function saveSpecialtyLog(type) {
+      if (curProfile().specialtyDrafts[type].some((d) => d.done)) return storeSpecialtyLog(type);
+      openConfirmModal('Nichts abgehakt', 'Alle 10 Übungen als erledigt speichern?', 'Alle speichern', () => storeSpecialtyLog(type));
+    }
+    function storeSpecialtyLog(type) {
       const cfg = SPECIALTY_CATALOG[type], p = curProfile(), draft = p.specialtyDrafts[type];
       const doneOnly = draft.filter((d) => d.done);
       const source = doneOnly.length ? doneOnly : draft;
@@ -2336,7 +2300,6 @@
           </div>
         </div>`;
       }).join('');
-      observePdfThumbnails();
     }
 
     let cexPendingPhoto = null;
@@ -2391,6 +2354,8 @@
       const ex = findExercise(exId);
       openConfirmModal('Eigene Übung löschen?', `„${ex ? ex.name : exId}“ dauerhaft entfernen?`, 'Löschen', () => {
         state.customExercises = state.customExercises.filter((e) => e.id !== exId);
+        delete state.photos[exId];
+        dbDeletePhoto(exId).catch(() => {});
         saveStore(true); renderAll(); showToast('Übung gelöscht.', 'info');
       });
     }
@@ -2439,6 +2404,9 @@
     function hideTooltip() { document.getElementById('progress-tooltip').classList.add('hidden'); }
 
     function loadSampleProgressData() {
+      openConfirmModal('Demo-Daten laden?', 'Zwei erfundene Trainings werden in den echten Verlauf des aktiven Profils geschrieben.', 'Demo laden', insertSampleData);
+    }
+    function insertSampleData() {
       const p = curProfile(), f = state.activeProfile === 'kristin' ? 0.65 : 1;
       const rLbs = (v) => Math.round((v * f) / 2.5) * 2.5;
       const demos = [
@@ -2475,7 +2443,8 @@
         });
         perEx.forEach((v, key) => {
           if (!exMap.has(key)) exMap.set(key, { key, name: v.name, pts: new Map() });
-          exMap.get(key).pts.set(wk.date, v);
+          const prev = exMap.get(key).pts.get(wk.date);
+          if (!prev || v.kg > prev.kg) exMap.get(key).pts.set(wk.date, v);
         });
       });
 
@@ -2636,27 +2605,68 @@
       if (ta) ta.value = JSON.stringify({ app: 'BioForce Tracker v4.7 DE', customExercises: state.customExercises, profiles: state.profiles });
       openModal('share-sync-modal');
     }
-    function copySyncJson() {
+    
+    async function copySyncJson() {
       const ta = document.getElementById('sync-json-textarea');
       if (!ta) return;
-      ta.select();
-      document.execCommand('copy');
-      showToast('Sync-Code kopiert!', 'success');
+      let ok = false;
+      try { await navigator.clipboard.writeText(ta.value); ok = true; }
+      catch (e) { ta.select(); ok = document.execCommand('copy'); }
+      showToast(ok ? 'Sync-Code kopiert!' : 'Kopieren fehlgeschlagen – bitte manuell markieren.', ok ? 'success' : 'error');
     }
+
+    const PRE_IMPORT_KEY = 'bioforce_vor_import';
+
+    function mergeById(local, incoming) {
+      const map = new Map();
+      [...incoming, ...local].forEach((x) => map.set(x.id, x)); // bei gleicher ID gewinnt dieses Gerät
+      return [...map.values()];
+    }
+
+    function mergeImport(parsed) {
+      if (!parsed || !parsed.profiles) throw new Error('Ungültig');
+      saveStore();
+      // Ohne Sicherungskopie kein Import
+      try { localStorage.setItem(PRE_IMPORT_KEY, localStorage.getItem(STORE_KEY)); }
+      catch (e) { showToast('Speicher voll – Import abgebrochen.', 'error'); throw e; }
+
+      let added = 0;
+      ['christian', 'kristin'].forEach((pid) => {
+        if (!parsed.profiles[pid]) return;
+        const mine = state.profiles[pid], theirs = normalizeProfile(parsed.profiles[pid]);
+        ['history', 'bodyweightLogs'].forEach((k) => {
+          const before = mine[k].length;
+          mine[k] = mergeById(mine[k], theirs[k]).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          added += mine[k].length - before;
+        });
+        if (!mine.activeWorkout.exercises.length) mine.activeWorkout = theirs.activeWorkout;
+      });
+      state.customExercises = mergeById(state.customExercises, cleanCustomExercises(parsed.customExercises));
+      normalizeAllData(state); saveStore(true); renderAll();
+      return added;
+    }
+
+    function undoLastImport() {
+      const old = readStore(PRE_IMPORT_KEY);
+      if (!old) return showToast('Kein Stand vor einem Import vorhanden.', 'info');
+      openConfirmModal('Import rückgängig machen?', 'Stellt den Stand von vor dem letzten Import wieder her. Seither erfasste Trainings gehen dabei verloren.', 'Wiederherstellen', () => {
+        state.profiles = { christian: normalizeProfile(old.profiles.christian), kristin: normalizeProfile(old.profiles.kristin) };
+        state.customExercises = cleanCustomExercises(old.customExercises);
+        saveStore(true); renderAll(); showToast('Stand wiederhergestellt.', 'success');
+      });
+    }
+
     function importSyncJsonFromTextarea() {
       try {
-        const parsed = JSON.parse(document.getElementById('sync-json-textarea').value);
-        if (!parsed || !parsed.profiles) throw new Error('Ungültig');
-        state.profiles = { christian: normalizeProfile(parsed.profiles.christian), kristin: normalizeProfile(parsed.profiles.kristin) };
-        if (Array.isArray(parsed.customExercises)) state.customExercises = parsed.customExercises;
-        normalizeAllData(state); saveStore(true); renderAll(); closeModal('share-sync-modal');
-        showToast('Sync-Daten übernommen!', 'success');
+        const added = mergeImport(JSON.parse(document.getElementById('sync-json-textarea').value));
+        closeModal('share-sync-modal');
+        showToast(`Zusammengeführt: ${added} neue Einheiten.`, 'success');
       } catch (e) { showToast('Ungültiger JSON-Code.', 'error'); }
     }
 
     function exportJSON() {
       const blob = new Blob([JSON.stringify({ app: 'BioForce Tracker v4.7 DE', customExercises: state.customExercises, deletedDefaultIds: state.deletedDefaultIds, profiles: state.profiles }, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bioforce-v4-6-backup-${getTodayISO()}.json`; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bioforce-v4-7-backup-${getTodayISO()}.json`; a.click();
       showToast('JSON-Backup exportiert.', 'success');
     }
     function importJSON(ev) {
@@ -2666,11 +2676,7 @@
       r.onload = (e) => {
         try {
           const p = JSON.parse(e.target.result);
-          if (p && p.profiles) {
-            state.profiles = { christian: normalizeProfile(p.profiles.christian), kristin: normalizeProfile(p.profiles.kristin) };
-            if (Array.isArray(p.customExercises)) state.customExercises = p.customExercises;
-            normalizeAllData(state); saveStore(true); renderAll(); showToast('Backup importiert!', 'success');
-          }
+          showToast(`Backup importiert: ${mergeImport(p)} neue Einheiten.`, 'success');
         } catch (err) { showToast('Ungültige JSON-Datei.', 'error'); }
       };
       r.readAsText(f); ev.target.value = '';
@@ -2680,7 +2686,7 @@
       curProfile().history.forEach((w) => (w.sets || []).forEach((s) => rows.push([w.date, w.title, normalizeExerciseName(s.exerciseName), s.lbs, s.kg, s.reps])));
       const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `bioforce-v4-6-${state.activeProfile}-${getTodayISO()}.csv`; a.click();
+      a.download = `bioforce-v4-7-${state.activeProfile}-${getTodayISO()}.csv`; a.click();
       showToast('CSV exportiert.', 'success');
     }
     async function exportPhotosJSON() {
@@ -2702,12 +2708,14 @@
         try {
           const parsed = JSON.parse(e.target.result);
           const obj = parsed && parsed.photos ? parsed.photos : parsed;
-          let count = 0;
+          let count = 0, kept = 0;
+          const existing = await dbLoadAllPhotos();
           for (const [id, url] of Object.entries(obj)) {
-            if (typeof url === 'string' && url.startsWith('data:image')) { await dbPutPhoto(id, url); state.photos[id] = url; count++; }
+            if (existing[id]) { kept++; continue; }
+            if (typeof url === 'string' && url.startsWith('data:image/') && !/["'<>\s]/.test(url)) { await dbPutPhoto(id, url); state.photos[id] = url; count++; }
           }
           updatePhotoStatusUI(); renderActiveWorkout(); renderExerciseLibrary();
-          showToast(`${count} Fotos importiert!`, 'success');
+          showToast(`${count} Fotos importiert, ${kept} vorhandene behalten.`, 'success');
         } catch (err) { showToast('Ungültige Foto-Datei.', 'error'); }
       };
       r.readAsText(f); ev.target.value = '';
@@ -2737,14 +2745,9 @@
           closeConfirmModal();
           if (typeof fn === 'function') fn();
         });
-        const nav = document.getElementById('main-tabs-nav');
-        if (nav) {
-          nav.addEventListener('click', (ev) => {
-            const btn = ev.target.closest('button[data-tab]');
-            if (btn) switchTab(btn.getAttribute('data-tab'));
-          });
-        }
-        initLightboxEvents();
+        
+
+    initLightboxEvents();
         await loadAndMigrateStore();
         switchProfile(state.activeProfile);
         switchTab(state.activeTab);
